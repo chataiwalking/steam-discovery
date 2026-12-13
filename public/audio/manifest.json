@@ -1954,66 +1954,66 @@
   },
   "catapult-2-3-0": {
     "file": "audio/catapult-2-3-0.mp3",
-    "duration": 8.5704,
-    "textHash": "fc31a509fc8ad87902c88e9e737d33d793ecdcc4350ef51ef1f0ac52798a9a48",
-    "text": "弹性臂可以拉开，再把小软球送出去。先看看小球在哪里，准备追踪它的路线。",
-    "audioHash": "769679f9f3d789c9347893c05a844271544c895a3431cb3917d9bf75e221511f"
+    "duration": 6.221,
+    "textHash": "768f8851ffe4a8ed22fb01d49cfd7db9f11084169b2aa1886b523bd5af9aec13",
+    "text": "小球坐在软软的蹦床上。看，网面往下凹，像个小碗。",
+    "audioHash": "e8f404d157978e59ed2f9aa07621aa85e6c15f1eaf758dd2dd312cea2e321381"
   },
   "catapult-2-3-1": {
     "file": "audio/catapult-2-3-1.mp3",
-    "duration": 7.9223,
-    "textHash": "c3d5cb21f3e69f4d31a99e98891657796012e71bd4336721b9f10f1d6c9a9012",
-    "text": "点一下发射软球，看看它怎样升起又落下。这里玩的是画面里的虚拟软球。",
-    "audioHash": "439dec85611dbcb1e6c1589796103ae22ac013ce8be51824de438e477cabcc9f"
+    "duration": 6.5207,
+    "textHash": "3000d60689de736eb57eb7fe18ee6df9b20a56eb462213cd966f267d449689fc",
+    "text": "点一下松开网面。小球跳起来了！举起手，跟它一起往上走。",
+    "audioHash": "24df35c70ee994d09af5a19cd8a3f73fbbcca52a4604b942ac51681fac3fbf40"
   },
   "catapult-2-3-2": {
     "file": "audio/catapult-2-3-2.mp3",
-    "duration": 8.7203,
-    "textHash": "5fd1974bf2191b53b500e736fd6c9721df47ab26734e30c21b1fc6f899d605cb",
-    "text": "小球飞出时会走过一条弯曲的路线。拉开的程度和发射方向，都可能让路线改变。",
-    "audioHash": "a4b2c1f84e9d92227f6f332b73e8468c23f7d43c294ffb06a16e93ebf1ed014e"
+    "duration": 6.3708,
+    "textHash": "fb1d202c9153df397589054577be8dca35ce04d6a1f8ce802ea603e89c39477f",
+    "text": "再让小球跳一次。先往上，再往下，它又回到了蹦床上。",
+    "audioHash": "ad6d259cc3aa40e5aae513b94b97033f5c4262a0d363ba3ee33931d14c8347f8"
   },
   "catapult-4-5-0": {
     "file": "audio/catapult-4-5-0.mp3",
-    "duration": 9.2468,
-    "textHash": "b960c95ad52c1ea11b2d8822f161504861b89a35a01b29a2a9c447d1691af193",
-    "text": "拉开的弹性臂能储存能量。保持发射角度相同，再比较不同拉开程度下的小球轨迹。",
-    "audioHash": "564b364e9dfb226f92dbb113ba1e8adf76eeca4d2bae6030085c16ce8670807b"
+    "duration": 7.023,
+    "textHash": "69da150bb0940a7ced13cba3fa17db425b69a987ecc8fd27d116cf1fba050a8a",
+    "text": "同一只小球，轻轻压一下，再往下多压一点。猜一猜，哪次跳得更高？",
+    "audioHash": "6aaa3622b3c0e756fa5178b241c25d5f1e571ef41a260332da6c5b0c5c2722d6"
   },
   "catapult-4-5-1": {
     "file": "audio/catapult-4-5-1.mp3",
-    "duration": 9.02,
-    "textHash": "91df10cabb2f9e76723ea4e092aaa86c3993797b65222b6fbebe5cbf5056a9e6",
-    "text": "先把拉开弹性臂的程度设为一并运行，再设为六运行。比较软球飞行的路径与远近。",
-    "audioHash": "9774196aada1d7758786aed75b71f1c492cd27369917df1e8bfaf920ec33a375"
+    "duration": 8.3193,
+    "textHash": "efd4aa28630da461e7e3dc0874aad9973e83de0e290180819f9a730f5e4cf7e9",
+    "text": "选中等球，把网面压下一格，再松开网面。看旁边的小指针，它会停在最高点。",
+    "audioHash": "18b9011e93a1be7a0e127de519eea9d697accbf994ac8c32dbb44e2375a6bd5a"
   },
   "catapult-4-5-2": {
     "file": "audio/catapult-4-5-2.mp3",
-    "duration": 9.9475,
-    "textHash": "dfe162a8efa1e245c5a6e24493f2b6cb34f5cefe262d456715f567c71ec296ac",
-    "text": "拉开程度变化，释放时推动小球的作用也改变。这个简化模型，不代表真实器材的发射距离。",
-    "audioHash": "d397e9f5421d3159be95e6cc906a57a4b2a63cc875b6c1f8ca3a7583f4bde4cf"
+    "duration": 7.4726,
+    "textHash": "0ed8c6af13cb536c7733b3eccab8e33e79c4747574f4e3140b55a11a25572b5c",
+    "text": "先压一格，再压六格，每次都松开网面。看一看，哪一次小指针停得更高？",
+    "audioHash": "acfca9e8069a63064f25d92fd51bc126d3f62c716439c9dac067c7de1e2b6b35"
   },
   "catapult-6-8-0": {
     "file": "audio/catapult-6-8-0.mp3",
-    "duration": 8.8701,
-    "textHash": "bc83fc979e953cf781f5ac8bb709928a72c90237c82a83c9314853337cd9d3ff",
-    "text": "发射能量和角度都会影响轨迹。选中间角度，把拉开程度设为六，先预测再观察。",
-    "audioHash": "2f85b0d3a720094f0acbe101857b7f609c84c684cb6d72c482553e310a97ff5d"
+    "duration": 8.222,
+    "textHash": "09e66530024294e59f1efe5726ea8e5c863bf0ae3820c0c9fc821320dbcd1d6d",
+    "text": "压下网面时，网面储存了能量。松开后，网面恢复原来的形状，把小球向上推。",
+    "audioHash": "9d1da3679055ca3595affc6c2120671b245f539949ab682c560732250dcdaa8b"
   },
   "catapult-6-8-1": {
     "file": "audio/catapult-6-8-1.mp3",
-    "duration": 8.1694,
-    "textHash": "25ff6e3435d0150fe1d952ef6ffa16787ad335c622104083238f7bf38fc188f5",
-    "text": "把拉开弹性臂的程度设为六，选择中间角度，再点发射软球。观察实验结果。",
-    "audioHash": "0871e3d7cade9ed8719dbaaa28b2c0f91c8eea3e2802d19936079b5e525ca29f"
+    "duration": 8.7203,
+    "textHash": "f0419844e035392594ffd7ca61129a109908d46ddf8dd322df417584448db826",
+    "text": "先选一只球，试两个不同的下压深度。比较第一次弹跳的最高点，看你的猜想对不对。",
+    "audioHash": "0c84942797e94a2341c7aa274fb210450e4f96e9eeeabbdcd6773e98ad858640"
   },
   "catapult-6-8-2": {
     "file": "audio/catapult-6-8-2.mp3",
-    "duration": 9.5222,
-    "textHash": "d5cc8d9c061d1e4ae08ba8b500ff89b4b690d8f5588539ff03d723750d48523c",
-    "text": "你追踪了虚拟软球升起、前进和落下的过程。可以再改一个条件，比较两条轨迹有什么不同。",
-    "audioHash": "5c6e15a3933dbbf7fe1feea9ebdf468ab8d91390dac78849e2523525292ffcb1"
+    "duration": 9.77,
+    "textHash": "0bf358a65885c7c624bf5a526e273a50b3cc603a10a4f33507d72454b073f435",
+    "text": "选中等球，下压六格，松开网面。和刚才比，指针变了吗？要公平比较，记得一次只改一个条件。",
+    "audioHash": "a28c44307d4191f75d8cfbaa7dbf09e4e1c1b4483792a189964538a8c39decd6"
   },
   "color-wheel-2-3-0": {
     "file": "audio/color-wheel-2-3-0.mp3",

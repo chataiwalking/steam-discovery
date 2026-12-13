@@ -1,3 +1,4 @@
+import { Housing } from './LabDetails';
 import LessonBase from './LessonBase';
 import { BridgeModel, ToyCar } from "./toyModels";
 import { useLayoutEffect, useRef } from "react";
@@ -8,6 +9,7 @@ import {
   Ball,
   Cube,
   SceneLabel,
+  Tree,
   useSceneClock,
   type SceneProps,
 } from "./shared";
@@ -15,7 +17,7 @@ import {
 export default function Bridge(props: SceneProps) {
   const car = useRef<Group>(null),
     bridge = useRef<Group>(null);
-  const time = useSceneClock(props),
+  const time = useSceneClock(props, 5),
     started = useRef(0),
     reportedRun = useRef(0);
   const deck = props.demo || props.state.deck;
@@ -31,7 +33,7 @@ export default function Bridge(props: SceneProps) {
       0,
       props.demo ? time.current : time.current - started.current,
     );
-    const hasRun = props.demo ? props.narrationActive : props.state.carRun > 0;
+    const hasRun = props.demo ? time.current > 0 : props.state.carRun > 0;
     const running = hasRun && elapsed < 5;
     if (car.current) {
       car.current.position.x =
@@ -59,7 +61,7 @@ export default function Bridge(props: SceneProps) {
     <group>
       <LessonBase subject="E" radius={3.8}/>
       <Cube kind="stone" color="#77878a" position={[0, 0.02, 0]} scale={[7.05, 0.08, 4.25]} />
-      <Cube kind="water" color="#507c87" position={[0, 0.09, 0]} scale={[6.96, 0.1, 4.16]} />
+      <Cube kind="water" color="#278ba1" position={[0, 0.09, 0]} scale={[6.96, 0.1, 4.16]} />
       <WaterRipples props={props} position={[0,.149,0]} scale={[3.48,2.08,1]}/>
       {[-1.7, -0.9, 1.3, 2].map((x, i) => (
         <Cube
@@ -69,6 +71,18 @@ export default function Bridge(props: SceneProps) {
           scale={[0.65, 0.005, 0.015]}
         />
       ))}
+      {[-1,1].map(side=><group key={side} position={[side*2.84,0,0]}>
+        <Housing kind="ground" color="#7ea35a" size={[1.24,.31,3.71]} at={[0,.27,0]} radius={.135}/>
+        <Housing kind="stone" color="#a39a7f" size={[1.24,.34,3.8]} at={[0,.064,0]}/>
+        <group position={[.25*side,.411,-1.52]}>
+          <Tree scale={.92} color="#226453"/>
+          <Tree scale={.48} position={[-.59*side,.0,.18]} color="#669e58"/>
+        </group>
+        {[-.63,.63].map(dz=><group key={dz} position={[side*.21,.41,dz*2.22]}>
+          <Ball kind="stone" color="#8b938d" scale={[.184,.267,.256]}/>
+          <Ball kind="stone" color="#b4aa9e" position={[-.275*side,0,.036]} scale={.147}/>
+        </group>)}
+      </group>)}
       <group ref={bridge}>
         <BridgeModel deck={deck} pier={pier} braces={braces} />
       </group>
@@ -78,13 +92,6 @@ export default function Bridge(props: SceneProps) {
       >
         <FocusTarget radius={.62} paused={props.paused} enabled={!props.demo} onActivate={()=>props.onAction?.({type:'bridge'})}><ToyCar /></FocusTarget>
       </group>
-      {[-3.05, 3.05].map(x => (
-        <group key={x}>
-          <Cube kind="ground" color="#747765" position={[x, 0.16, -1.43]} scale={[0.85, 0.3, 0.8]} />
-          <Ball kind="stone" color="#94978c" position={[x, 0.3, 1.4]} scale={[0.27, 0.22, 0.37]} />
-          <Ball kind="stone" color="#7d827c" position={[x - 0.23, 0.24, 1.13]} scale={[0.18, 0.15, 0.27]} />
-        </group>
-      ))}
       <SceneLabel position={[0, 2.1, -0.2]}>
         {!deck
           ? "铺上桥面，让两岸连起来"

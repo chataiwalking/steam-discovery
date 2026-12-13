@@ -18,6 +18,11 @@ describe("the phenomena children observe", () => {
     }
   });
 
+  it("stops the house midway through a lit or dark quarter instead of on the terminator", () => {
+    const stops = Array.from({length: 13}, (_, i) => isDay(i * Math.PI / 2));
+    expect(stops).toEqual([true,true,false,false,true,true,false,false,true,true,false,false,true]);
+  });
+
   it("meshing external gears reverse direction and conserve passing teeth", () => {
     expect(gearVelocity(2, 12, 12)).toBe(-2);
     expect(gearVelocity(2, 12, 24)).toBe(-1);
@@ -295,4 +300,15 @@ describe('the 80-scene interdisciplinary catalog',()=>{
   const observed={...e,experimentCompleted:1,experimentResults:[{value:experiment.targetValue,option:experiment.targetOption}]};
   expect(taskComplete(experiment.id,'6-8',2,setButNotRun,observed)).toBe(true);
  });
+});
+
+it.each(experiments)('$id matches the comparison and challenge in the age-specific guide', experiment => {
+  const lesson = lessons.find(row => row.id === experiment.id)!;
+  const comparison = initialWorld(experiment.id, '4-5');
+  const advanced = initialWorld(experiment.id, '6-8');
+  const locked = experiment.options[comparison.experimentOption];
+  const goal = lesson.tracks['4-5'].goal;
+  const instruction = lesson.tracks['4-5'].steps[2].instruction;
+  expect([goal, instruction].some(text => text.includes(locked))).toBe(true);
+  expect(lesson.tracks['6-8'].goal).toContain(experiment.options[advanced.experimentOption]);
 });

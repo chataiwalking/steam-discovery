@@ -36,3 +36,8 @@ Three.js [MIT License](https://github.com/mrdoob/three.js/blob/r180/LICENSE)：
 ## 程序化资源
 
 `src/scenes/materials.tsx` 使用确定性数学噪声生成木纹、石纹、拉丝金属、细水波与半透明云雾纹理；模型、纹理算法与程序生成的资源按项目代码许可证发布。没有从第三方美术资源中复制这些程序化纹理。
+
+
+## 月球贴图
+
+`public/textures/lroc_color_2k.jpg` 来自 [NASA’s Scientific Visualization Studio · CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/)，由 LROC 的月面数据制作。使用 [2048 × 1024 原始 JPEG](https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg) 作为三维球体的颜色贴图，明暗随模拟的光照方向变化。下载后按原字节保存在站内，页面加载时不请求 NASA。

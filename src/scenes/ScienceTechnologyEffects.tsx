@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useCursor } from '@react-three/drei';
-import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, TubeGeometry, Vector3 } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Mesh, Object3D, ShaderMaterial, TubeGeometry, Vector3 } from 'three';
 import { SceneLabel } from './shared';
 
 type Point = [number, number, number];
@@ -112,30 +112,38 @@ export function LongitudinalMedium({ progress, frequency, amplitude }: { progres
     }
     attribute.needsUpdate = true;
   });
-  return <points geometry={geometry} raycast={() => null}><pointsMaterial size={.055} color="#8fc7d1" sizeAttenuation transparent opacity={.85} depthWrite={false} toneMapped={false} /></points>;
+  return <points geometry={geometry} raycast={() => null}><pointsMaterial size={6} color="#007ea2" sizeAttenuation={false} transparent opacity={.85} depthWrite={false} toneMapped={false} /></points>;
 }
 
 export function MolecularInset({ progress, target, cooling, running }: { progress: RefObject<number>; target: number; cooling: boolean; running: boolean }) {
-  const geometry = useMemo(() => { const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(new Float32Array(48 * 3), 3)); return g; }, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const atoms = useRef<InstancedMesh>(null);
+  const pose = useMemo(() => new Object3D(), []);
   useFrame(() => {
-    const p = progress.current, heat = running ? (cooling ? 6 : 0) + (target - (cooling ? 6 : 0)) * p * p * (3 - 2 * p) : target;
+    const mesh = atoms.current;
+    if (!mesh) return;
+    const p = progress.current;
+    const heat = running ? (cooling ? 6 : 0) + (target - (cooling ? 6 : 0)) * p * p * (3 - 2 * p) : target;
     const state = heat < 2 ? 0 : heat < 5 ? 1 : 2;
-    const a = geometry.getAttribute('position');
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < mesh.count; i++) {
       const phase = i * 2.39996;
-      const lattice: Point = [(i % 4 - 1.5) * .16, (Math.floor(i / 4) % 4 - 1.5) * .16, (Math.floor(i / 16) - 1) * .16];
-      const range = state === 2 ? .6 : .32;
+      const range = state === 2 ? .606 : .365;
       const drift = p * (state === 2 ? 9 : 3);
-      a.setXYZ(i, state === 0 ? lattice[0] : Math.sin(phase + drift) * range,
-        state === 0 ? lattice[1] : Math.cos(phase * 1.73 + drift * .67) * range,
-        state === 0 ? lattice[2] : Math.sin(phase * .67 - drift * .83) * range);
+      if (state === 0) {
+        pose.position.set((i%4-1.5)*.228, (Math.floor(i/4)%4-1.5)*.228, (Math.floor(i/16)-1)*.228);
+      } else {
+        pose.position.set(Math.sin(phase+drift)*range, Math.cos(phase*1.73+drift*.67)*range,
+          Math.sin(phase*.67-drift*.83)*range);
+      }
+      pose.updateMatrix();
+      mesh.setMatrixAt(i,pose.matrix);
     }
-    a.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true;
   });
   return <group position={[-1.65, 1.3, 0]}>
-    <mesh><boxGeometry args={[1.35, 1.35, 1.35]} /><meshBasicMaterial color="#8ca6b3" wireframe transparent opacity={.22} /></mesh>
-    <points geometry={geometry} raycast={() => null}><pointsMaterial size={.05} color="#9dd7df" depthWrite={false} toneMapped={false} /></points>
+    <mesh><boxGeometry args={[1.35,1.35,1.35]}/><meshBasicMaterial color="#79bbce" wireframe transparent opacity={.26}/></mesh>
+    <instancedMesh ref={atoms} args={[undefined,undefined,48]} frustumCulled={false} raycast={() => null}>
+      <sphereGeometry args={[.061,14,9]}/><meshStandardMaterial color="#80eeff" emissive="#3688bf" emissiveIntensity={.35}/>
+    </instancedMesh>
     <SceneLabel position={[0, -.8, .12]}>粒子放大示意 · 间距不按比例</SceneLabel>
   </group>;
 }

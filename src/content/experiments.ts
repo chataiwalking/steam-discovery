@@ -2,7 +2,7 @@ import data from './experiments.json';
 import type { Subject } from '../types';
 export interface ExperimentDefinition {
  id:string; subject:Subject; title:string; parameterLabel:string; min:number; max:number; initial:number;
- optionLabel:string; options:string[]; targetValue:number; targetOption:number; actionLabel:string; fact:string;
+ optionLabel:string; options:string[]; targetValue:number; targetOption:number; comparisonOption?:number; actionLabel:string; fact:string;
 }
 export const experiments = data as ExperimentDefinition[];
 export const getExperiment = (id:string) => experiments.find(e=>e.id===id);

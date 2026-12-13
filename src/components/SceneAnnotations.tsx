@@ -117,7 +117,12 @@ export function AnnotationDock({className='',summaryItems=2,label='观察要点'
 function RegisteredAnnotationDock({registry,className,summaryItems,label}:{registry:AnnotationRegistry;className:string;summaryItems:number;label:string}) {
   const annotations=useSyncExternalStore(registry.subscribe,registry.getSnapshot,registry.getServerSnapshot);
   if(!annotations.length)return null;
-  const count=Math.max(1,Math.min(2,summaryItems)),summary=annotations.slice(-count);
+  // Short object labels such as 蓝光 do not say which lamp is lit.
+  // Give the explanation priority in the two-line summary; retain all
+  // object labels in the expandable list and the optional scene overlay.
+  const count=Math.max(1,Math.min(2,summaryItems));
+  const sentences=annotations.filter(entry=>entry.text.length>4);
+  const summary=(sentences.length?sentences:annotations).slice(-count);
   return <section className={`annotation-dock ${className}`.trim()} aria-label="场景观察要点" data-annotation-count={annotations.length}>
     <div className="annotation-dock-summary"><strong className="annotation-dock-heading">{label}</strong>
       <div className="annotation-dock-excerpts">{summary.map(entry=><span key={entry.id} className="annotation-dock-excerpt" title={entry.text}>{entry.content}</span>)}</div>

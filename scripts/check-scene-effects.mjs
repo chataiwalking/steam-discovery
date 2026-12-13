@@ -82,7 +82,7 @@ try {
    if(lesson.id==='bridge')await page.getByRole('button',{name:'让小车过桥',exact:true}).waitFor({state:'visible',timeout:30000});
    if (samples.has(lesson.id)) await page.locator('.experiment-canvas').screenshot({path:`${output}/${lesson.id}-desktop.png`});
    if(process.env.SCENE_REFRESH_PREVIEWS) {
-    const style=await page.addStyleTag({content:'[data-scene-overlays],.experiment-badges{visibility:hidden!important}'});
+    const style=await page.addStyleTag({content:'.snapshot-tools,[data-scene-overlays],.experiment-badges{visibility:hidden!important}'});
     await page.locator('.scene-viewport').screenshot({path:`public/previews/${lesson.id}.png`});
     await style.evaluate(element=>element.remove());
    }

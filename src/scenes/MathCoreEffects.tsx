@@ -92,8 +92,8 @@ export function Atmosphere({ radius = 1.43, color = '#3b9eff', strength = .22 }:
 
 /** Visible tooth marker helps track direction and turns without extra lights. */
 export function GearMarker({ radius, color = '#f3d799' }: {radius:number;color?:string}) {
-  return <mesh position={[0,radius*.74,.32]} raycast={() => null}>
-    <sphereGeometry args={[.055,12,8]}/><meshBasicMaterial color={color} toneMapped={false}/>
+  return <mesh position={[0,radius*.76,.355]} raycast={() => null}>
+    <sphereGeometry args={[.091,16,12]}/><meshBasicMaterial color={color} toneMapped={false}/>
   </mesh>;
 }
 

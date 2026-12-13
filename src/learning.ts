@@ -53,7 +53,9 @@ export const defaultEvidence = (): Evidence => ({
   prediction: false,
   sortedKinds: [],
 });
-export const isDay = (rotation: number) => Math.cos(rotation) > 0;
+// Same starting longitude as the house in DayNight.tsx. A quarter turn
+// always stops well inside day or night, clear of the twilight boundary.
+export const isDay = (rotation: number) => Math.cos(rotation - Math.PI / 4) > 0;
 export const gearVelocity = (
   input: number,
   inputTeeth: number,
@@ -165,4 +167,16 @@ export function taskHint(id: LessonId, age: AgeBand): string {
   return hints[id][age];
 }
 
-export function initialWorld(id:LessonId):WorldState{const state=defaultWorld();const experiment=getExperiment(id);if(experiment){state.experimentValue=experiment.initial;state.experimentOption=experiment.targetOption;}return state;}
+/** The paired observations use their own control condition. It may differ
+ * from the target a child is asked to build in the older age track. */
+export function initialWorld(id: LessonId, age?: AgeBand): WorldState {
+  const state = defaultWorld();
+  const experiment = getExperiment(id);
+  if (experiment) {
+    state.experimentValue = experiment.initial;
+    state.experimentOption = age === '4-5'
+      ? experiment.comparisonOption ?? experiment.targetOption
+      : experiment.targetOption;
+  }
+  return state;
+}

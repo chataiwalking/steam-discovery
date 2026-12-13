@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from '@react-three/fiber';
 import { Lamp } from "./toyModels";
 import { Color, DoubleSide, Quaternion, Vector2, Vector3, type Mesh, type ShaderMaterial } from "three";
-import { Cube, Rod, SceneLabel, type SceneProps } from "./shared";
+import { Cube, Rod, SceneLabel, useClockStage, useSceneClock, type SceneProps } from "./shared";
 import { FocusTarget, damping } from './MathCoreEffects';
 
 const colors = ["#ff2d1b", "#24d24b", "#2862ff"];
@@ -12,6 +12,21 @@ const spotCenters = [new Vector2(-.54, -.20), new Vector2(.54, -.20), new Vector
 const screenY = 1.86;
 const screenZ = -1.02;
 const spotRadius = .97;
+
+// The optical axis is shared by each physical projector and its beam cone.
+const emitters = spotCenters.map((spot, i) => {
+  const pivot = new Vector3((i - 1) * 1.9, 1.06, 1.45);
+  const to = new Vector3(spot.x, screenY + spot.y, screenZ + .01);
+  const axis = to.clone().sub(pivot).normalize();
+  const from = pivot.clone().addScaledVector(axis,.34);
+  return {
+    yaw: Math.atan2(-axis.x, -axis.z),
+    pitch: Math.asin(axis.y),
+    center: from.clone().lerp(to, .5),
+    rotation: new Quaternion().setFromUnitVectors(new Vector3(0,1,0),axis.clone().negate()),
+    length: from.distanceTo(to),
+  };
+});
 
 function MixingScreen({ channels }: { channels: number[] }) {
   const uniforms = useMemo(() => ({
@@ -53,18 +68,7 @@ function LightBeam({ index, strength, paused }: { index: number; strength: numbe
     if(changed&&paused&&material.current){material.current.uniforms.uStrength.value=strength;if(mesh.current)mesh.current.visible=strength>.006;invalidate();}
   },[strength,paused,invalidate]);
   useFrame((_,delta)=>{if(material.current&&!paused){material.current.uniforms.uStrength.value+=(strength-material.current.uniforms.uStrength.value)*damping(delta,9);if(mesh.current)mesh.current.visible=material.current.uniforms.uStrength.value>.006;}});
-  const { center, rotation, length } = useMemo(() => {
-    const x = (index - 1) * 1.9;
-    const yaw = Math.atan2(x, 2.58);
-    const from = new Vector3(x - Math.sin(yaw) * 0.313, 1.164, 1.45 - Math.cos(yaw) * 0.313);
-    const spot = spotCenters[index];
-    const to = new Vector3(spot.x, screenY + spot.y, screenZ + .01);
-    return {
-      center: from.clone().add(to).multiplyScalar(0.5),
-      rotation: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), from.clone().sub(to).normalize()),
-      length: from.distanceTo(to),
-    };
-  }, [index]);
+  const { center, rotation, length } = emitters[index];
   return (
     <mesh ref={mesh} position={center} quaternion={rotation} raycast={()=>null} visible={strength>0}>
       <coneGeometry args={[spotRadius, length, 40, 1, true]} />
@@ -77,9 +81,9 @@ function LightBeam({ index, strength, paused }: { index: number; strength: numbe
   );
 }
 export default function Light(props: SceneProps) {
-  const lights = props.demo
-    ? [1, props.narrationActive && props.narrationTime >= 3 ? 1 : 0, props.narrationActive && props.narrationTime >= 6 ? 1 : 0]
-    : props.state.lights;
+  const time = useSceneClock(props, 9);
+  const phase = useClockStage(time,3,3,props.demo);
+  const lights = props.demo ? [1, Number(phase > 0), Number(phase > 1)] : props.state.lights;
   const [r, g, b] = lights.map(n => Math.max(0, Math.min(1, n)));
   const names = ["红光", "绿光", "蓝光"];
   return (
@@ -100,7 +104,7 @@ export default function Light(props: SceneProps) {
       ))}
       {colors.map((color, i) => (
         <group name="study:profile" key={color} position={[(i - 1) * 1.9, 0.13, 1.45]}>
-          <FocusTarget radius={.5} color={color} paused={props.paused} enabled={!props.demo} rotation={[0,Math.atan2((i-1)*1.9,2.58),0]} onActivate={()=>props.onAction?.({type:'light',index:i})}><Lamp color={color} lit={lights[i]>0}/></FocusTarget>
+          <FocusTarget radius={.5} color={color} paused={props.paused} enabled={!props.demo} rotation={[0,emitters[i].yaw,0]} onActivate={()=>props.onAction?.({type:'light',index:i})}><Lamp color={color} lit={lights[i]>0} pitch={emitters[i].pitch}/></FocusTarget>
           <SceneLabel position={[0, 0.2, 0.65]} color={["#f4b3ab", "#acd9b4", "#b2caff"][i]}>{names[i]}</SceneLabel>
         </group>
       ))}

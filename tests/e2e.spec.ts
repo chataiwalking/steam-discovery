@@ -102,12 +102,14 @@ async function mockAudio(
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-const sceneLabels: Record<LessonId, string> = {
+// The un-narrated preview plays once on entry. Water, bridge and light
+// change the note as the illustrated stage changes.
+const sceneLabels: Record<LessonId, string | RegExp> = {
   "day-night": "地球自转 · 找找小屋的白天",
-  "water-cycle": "小水滴在这里",
+  "water-cycle": /小水滴在这里|蒸发 ↑ 水变成水蒸气|凝结 · 小水滴聚成云|降雨 ↓ 水回到地面/,
   gears: "相邻齿轮 · 总是反着转",
-  bridge: "三角形斜撑 · 连接更稳定",
-  light: "让彩色的光，在这里相遇",
+  bridge: /铺上桥面，让两岸连起来|小桥已经连起来啦|桥墩把长跨度分成两段|三角形斜撑 · 连接更稳定/,
+  light: /让彩色的光，在这里相遇|红 [+] 绿 [+] 蓝 = 白光/,
   shapes: "选形状 · 动手数一数",
 };
 
@@ -134,7 +136,7 @@ async function trialAction(page: Page, id: LessonId) {
 }
 
 async function enterChallenge(page: Page, id: LessonId, age: Age) {
-  await page.goto(`/#/lesson/${id}?age=${age}`);
+  await page.goto(`./#/lesson/${id}?age=${age}`);
   await expect(page.locator("main.lesson-page")).toHaveAttribute(
     "data-age",
     age,
@@ -241,7 +243,7 @@ async function solve(page: Page, id: LessonId, age: Age) {
 
 test("all six scenes mount actual models and their external observation notes", async ({ page }) => {
   for (const lesson of coreLessons) {
-    await page.goto(`/#/lesson/${lesson.id}?age=4-5`);
+    await page.goto(`./#/lesson/${lesson.id}?age=4-5`);
     await expectSceneReady(page, lesson.id);
   }
 });
@@ -273,7 +275,7 @@ for (const lesson of coreLessons) {
       await button(page, "再自由玩一会儿").click();
       await expect(page.getByText("已经发现，欢迎再玩")).toBeVisible();
       await button(page, "重新试试").click();
-      await expect(button(page, "再收下一颗好奇心")).toBeDisabled();
+      await expect(button(page, "完成这次观察")).toBeDisabled();
       await expect
         .poll(() =>
           page.evaluate(
@@ -291,7 +293,7 @@ test("playback rejection displays a retry and the same narration can recover", a
   page,
 }) => {
   await mockAudio(page, { failNext: 1 });
-  await page.goto("/#/lesson/day-night?age=4-5");
+  await page.goto("./#/lesson/day-night?age=4-5");
   await button(page, "听讲解").click();
   await expect(page.getByRole("alert")).toContainText("声音暂时没能播放");
   await button(page, "重试播放").click();
@@ -324,7 +326,7 @@ test("a failed manifest request retries through the real loading path", async ({
       ? route.fulfill({ status: 503, body: "not ready" })
       : route.fulfill({ json: manifest });
   });
-  await page.goto("/#/lesson/water-cycle?age=2-3");
+  await page.goto("./#/lesson/water-cycle?age=2-3");
   await button(page, "听讲解").click();
   await expect(button(page, "重试播放")).toBeVisible();
   await button(page, "重试播放").click();
@@ -336,7 +338,7 @@ test("rapid navigation and replay leave only the current clip playing", async ({
   page,
 }) => {
   await mockAudio(page, { delay: 250 });
-  await page.goto("/#/lesson/day-night?age=4-5");
+  await page.goto("./#/lesson/day-night?age=4-5");
   await button(page, "听讲解").click();
   await expect
     .poll(() => page.evaluate(() => window.__audioHarness.records.length))
@@ -357,7 +359,7 @@ test("rapid navigation and replay leave only the current clip playing", async ({
           .map((record) => new URL(record.src, location.origin).pathname),
       ),
     )
-    .toEqual(["/audio/water-cycle-4-5-0.mp3"]);
+    .toEqual([new URL("./audio/water-cycle-4-5-0.mp3",page.url()).pathname]);
   await button(page, "我来试试看").click();
   await expect
     .poll(() =>
@@ -378,7 +380,7 @@ test("rapid navigation and replay leave only the current clip playing", async ({
           .map((record) => new URL(record.src, location.origin).pathname),
       ),
     )
-    .toEqual(["/audio/water-cycle-4-5-1.mp3"]);
+    .toEqual([new URL("./audio/water-cycle-4-5-1.mp3",page.url()).pathname]);
 });
 
 test("small viewport keeps navigation and experiment controls on screen", async ({
@@ -386,7 +388,7 @@ test("small viewport keeps navigation and experiment controls on screen", async 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAudio(page);
-  await page.goto("/#/lesson/light?age=6-8");
+  await page.goto("./#/lesson/light?age=6-8");
   await expect(button(page, "我来试试看")).toBeVisible();
   await button(page, "我来试试看").click();
   await button(page, "红灯").click();

@@ -27,9 +27,9 @@ export function surfaceTexture(kind: MaterialKind) {
     let value = .8;
     if (kind === 'wood') {
       const grain = Math.sin(x * .6 + smoothNoise(x / 55, y / 120) * 12 + Math.sin(y / 40) * 1.6);
-      value = .65 + grain * .1 + smoothNoise(x / 3, y / 90) * .14 + fine * .05;
+      value = .77 + grain * .064 + smoothNoise(x / 3, y / 90) * .115 + fine * .032;
     } else if (kind === 'metal') value = .88 + smoothNoise(x / 75, y * 3) * .08 + fine * .04;
-    else if (kind === 'stone' || kind === 'ground') value = .55 + broad * .28 + smoothNoise(x / 5, y / 5) * .12 + fine * .05;
+    else if (kind === 'stone' || kind === 'ground') value = .67 + broad * .2 + smoothNoise(x / 5, y / 5) * .09 + fine * .04;
     else if (kind === 'water') value = .5 + Math.sin(x * .2 + broad * 4) * .12 + Math.cos(y * .25 + x * .08) * .09;
     const p = (y * size + x) * 4;
     data[p] = data[p + 1] = data[p + 2] = value * 255; data[p + 3] = 255;
@@ -68,7 +68,7 @@ export function PhysicalMaterial({ kind = 'paint', color, roughness }: {
   kind?: MaterialKind; color?: string; roughness?: number;
 }) {
   const defaults = {
-    wood: ['#a37b4c', .55, 0], metal: ['#9faab1', .26, .94],
+    wood: ['#a37b4c', .55, 0], metal: ['#9faab1', .33, .57],
     stone: ['#b2b0a8', .83, 0], ground: ['#6c7156', .94, 0],
     water: ['#376e7b', .15, .15], glass: ['#b2ced2', .12, .12],
     paint: ['#c8ced0', .36, .08],

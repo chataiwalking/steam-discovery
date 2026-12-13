@@ -1,3 +1,4 @@
+import { Orrery } from './Astronomy';
 import LessonBase from './LessonBase';
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -37,9 +38,11 @@ const fragmentShader = `
 export function ExperimentFrame({ props, children }: { props: SceneProps; children: ReactNode }) {
   const experiment = getExperiment(props.lesson)!;
   const specimen = props.lesson === "cell-world";
+  const astronomical = ['moon-phases', 'solar-system', 'seasons'].includes(props.lesson);
   const material = useRef<ShaderMaterial>(null);
   const hovering = useRef(false);
   const flash = useRef(0);
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), []);
   const clock = useSceneClock(props);
   const invalidate = useThree(state => state.invalidate);
   const uniforms = useMemo(() => ({
@@ -47,9 +50,17 @@ export function ExperimentFrame({ props, children }: { props: SceneProps; childr
     focus: { value: 0 },
     phase: { value: 0 },
   }), [experiment.subject]);
-  useLayoutEffect(() => { flash.current = 1; invalidate(); }, [props.state.experimentRun, props.state.experimentValue, props.state.experimentOption, invalidate]);
+  useLayoutEffect(() => {
+    flash.current = props.demo || reduced.matches ? 0 : 1;
+    invalidate();
+  }, [props.demo, props.state.experimentRun, props.state.experimentValue, props.state.experimentOption, invalidate, reduced]);
   useFrame((_, delta) => {
     if (!material.current) return;
+    if (reduced.matches) {
+      material.current.uniforms.focus.value = hovering.current ? 1 : 0;
+      material.current.uniforms.phase.value = 0;
+      return;
+    }
     const step = Math.min(delta, 0.06);
     if (!props.paused) flash.current = Math.max(0, flash.current - step * 0.7);
     const target = hovering.current ? 1 : flash.current;
@@ -57,7 +68,8 @@ export function ExperimentFrame({ props, children }: { props: SceneProps; childr
     material.current.uniforms.phase.value = clock.current * 0.65;
   });
   return <group>
-    {!specimen && <><LessonBase subject={experiment.subject} radius={3.8}/>
+    {astronomical && <Orrery/>}
+    {!specimen && !astronomical && <><LessonBase subject={experiment.subject} radius={3.8}/>
     <mesh position={[0, -0.038, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => {}}>
       <planeGeometry args={[8, 8]} />
       <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} />
@@ -69,11 +81,14 @@ export function ExperimentFrame({ props, children }: { props: SceneProps; childr
 }
 
 export function useExperimentMotion(props: SceneProps) {
-  const clock = useSceneClock(props), started = useRef(0), reported = useRef(0), progress = useRef(0);
-  useLayoutEffect(() => { started.current = clock.current; progress.current = 0; if (props.state.experimentRun === 0) reported.current = 0; }, [props.state.experimentRun, clock]);
+  const clock = useSceneClock(props, 5), started = useRef(0), reported = useRef(0), progress = useRef(0);
+  useLayoutEffect(() => { started.current = clock.current; progress.current = 0; if (props.state.experimentRun === 0) reported.current = 0; }, [props.demo, props.state.experimentRun, clock]);
   useFrame(() => {
     if (props.paused) return;
-    if (props.demo) { progress.current = props.narrationActive ? Math.min(1, props.narrationTime / 5) : 0; return; }
+    if (props.demo) {
+      progress.current = Math.min(1, clock.current / 5);
+      return;
+    }
     const run = props.state.experimentRun;
     progress.current = run > 0 ? Math.min(1, Math.max(0, (clock.current - started.current) / 2.5)) : 0;
     if (run > 0 && progress.current >= 1 && reported.current !== run) { reported.current = run; props.onAction?.({ type: "experiment-complete", runId: run }); }

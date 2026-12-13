@@ -18,7 +18,7 @@ for(const experiment of experiments)test(`${experiment.id} has a real scene and 
  test.setTimeout(150000);
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  for(const age of ages){
-  await page.goto(`/#/lesson/${experiment.id}?age=${age}`);
+  await page.goto(`./#/lesson/${experiment.id}?age=${age}`);
   await expect(page.locator(`[data-scene-ready="${experiment.id}"] canvas`)).toBeVisible({timeout:60000});
   await expect(page.getByRole('heading',{name:experiment.title,exact:true})).toBeVisible();
   await page.getByRole('button',{name:'我来试试看',exact:true}).click();
@@ -41,7 +41,7 @@ for(const experiment of experiments)test(`${experiment.id} has a real scene and 
 });
 
 test('Interdisciplinary classification and search show real filtered results',async({page})=>{
- await page.goto('/');await expect(page.locator('.lesson-card')).toHaveCount(80);
+ await page.goto('./');await expect(page.locator('.lesson-card')).toHaveCount(80);
  for(const subject of subjects){await page.getByRole('navigation',{name:'探索分类'}).getByRole('button',{name:new RegExp(subject.name)}).click();await expect(page.locator('.lesson-card')).toHaveCount(10);await expect(page.getByRole('region',{name:`${subject.name}场景`})).toBeVisible();}
  await page.getByRole('navigation',{name:'探索分类'}).getByRole('button',{name:/全部/}).click();
  await page.getByRole('textbox',{name:'搜索场景',exact:true}).fill('月亮');await expect(page.locator('.lesson-card')).toHaveCount(1);await expect(page.locator('.lesson-card')).toContainText('月亮的脸');

@@ -81,7 +81,7 @@ result=max(result,max(wedge,tail)*step(f+.5,historyProgress*historyCount)*step(f
   result.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,uniforms);
    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\nvarying vec2 vHistoryStamp;${functions}`).replace('#include <begin_vertex>','#include <begin_vertex>\nvHistoryStamp=uv;transformed.z-=historyIndent(uv)*.016;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vHistoryStamp;${functions}`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.0-.26*historyIndent(vHistoryStamp);');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vHistoryStamp;${functions}`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.0-.68*historyIndent(vHistoryStamp);');
   };return result;
  },[uniforms]);useEffect(()=>()=>material.dispose(),[material]);useFrame(()=>{uniforms.historyProgress.value=motion.current;uniforms.historyCount.value=count});
  return <mesh rotation={[-Math.PI/2,0,0]} material={material} receiveShadow><planeGeometry args={[3.2,2.15,72,48]}/></mesh>;
@@ -119,11 +119,16 @@ export function HistoryCamel(){return <group>
  <Ball kind="paint" color="#b99b71" position={[0,.47,0]} scale={[.42,.2,.18]}/><Ball kind="paint" color="#b99b71" position={[-.1,.65,0]} scale={[.16,.17,.16]}/><Ball kind="paint" color="#b99b71" position={[.15,.65,0]} scale={[.15,.17,.15]}/>
  <Rod kind="paint" color="#b99b71" position={[.4,.71,0]} rotation={[0,0,-.28]} scale={[.07,.6,.08]}/><Ball kind="paint" color="#b99b71" position={[.51,.98,0]} scale={[.19,.09,.09]}/>
  {[-.25,.25].flatMap(x=>[-.12,.12].map(z=><Rod key={`${x}-${z}`} kind="paint" color="#977b58" position={[x,.21,z]} scale={[.025,.43,.025]}/>))}
- <Cube kind="paint" color="#8c5b43" position={[0,.73,.23]} scale={[.32,.24,.15]}/>
+ {[-1,1].map(side => <group key={side}>
+  <Ball color="#241e1b" position={[.585,1.015,.087*side]} scale={.021}/>
+  <Ball color="#9f7654" position={[.446,1.102,side*.052]} scale={[.031,.079,.033]}/>
+  <Cube color="#bb5238" position={[0,.557,.206*side]} scale={[.377,.261,.142]}/>
+  <Cube color="#ffcf59" position={[0,.574,.278*side]} scale={[.383,.054,.02]}/>
+ </group>)}
 </group>}
 
 export function HistoryCoils({count,motion,pattern}:{count:number;motion:HistoryMotion;pattern:number}) {
  const ref=useRef<Group>(null);
- useFrame(()=>{ref.current?.children.forEach((child,i)=>{const p=soften(portion(motion.current,i,count));child.position.y=.22+i*.155+(1-p)*(.8+i*.035)})});
- return <group ref={ref}>{Array.from({length:count},(_,i)=><group key={i} position={[0,.22+i*.155,0]}><HistoryInspect detail={`第 ${i+1} 圈泥条 · ${pattern?'绳纹只是工艺线索':'盘筑留下接合痕迹'}`}><mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><torusGeometry args={[.58+.04*Math.sin(i*.8),.084,8,48]}/><HistorySurface color="#b58b6c" pattern={pattern}/></mesh></HistoryInspect></group>)}</group>;
+ useFrame(()=>{ref.current?.children.forEach((child,i)=>{const p=soften(portion(motion.current,i,count));child.position.y=.403+i*.155+(1-p)*(.687+i*.035)})});
+ return <group ref={ref}>{Array.from({length:count},(_,i)=><group key={i} position={[0,.403+i*.155,0]}><HistoryInspect detail={`第 ${i+1} 圈泥条 · ${pattern?'绳纹只是工艺线索':'盘筑留下接合痕迹'}`}><mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><torusGeometry args={[.58+.04*Math.sin(i*.8),.084,8,48]}/><HistorySurface color="#b58b6c" pattern={pattern}/></mesh></HistoryInspect></group>)}</group>;
 }

@@ -48,7 +48,9 @@ export function ScenePostProcessing({ paused }: { paused: boolean }) {
   useEffect(() => {
     const current = pipeline.current;
     if (!current) return;
-    const dpr = Math.min(viewport.dpr, size.width < 640 ? 1 : 1.5);
+    // Preserve small dial markings when the observation window is pinned.
+    // The pixel budget stays below that of a desktop workbench.
+    const dpr = Math.min(viewport.dpr, 1.5, Math.max(1, Math.sqrt(1250000 / Math.max(1,size.width*size.height))));
     current.composer.setPixelRatio(dpr);
     current.composer.setSize(size.width, size.height);
     current.fxaa.uniforms.resolution.value.set(1 / (size.width * dpr), 1 / (size.height * dpr));

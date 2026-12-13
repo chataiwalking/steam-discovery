@@ -1,3 +1,4 @@
+import { Housing, Inscription } from './LabDetails';
 import LessonBase from './LessonBase';
 import { ShapeToy, shapeColors } from "./toyModels";
 import {useLayoutEffect,useRef,type ReactNode} from 'react';
@@ -5,10 +6,10 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {type Group} from 'three';
 import {FocusTarget,damping} from './MathCoreEffects';
 import type { ShapeKind } from "../types";
-import { Cube, Rod, SceneLabel, useSceneClock, type SceneProps } from "./shared";
+import { Cube, SceneLabel, useSceneClock, type SceneProps } from "./shared";
 
 function MovingShape({position,children,props,radius}:{position:[number,number,number];children:ReactNode;props:SceneProps;radius:number}) {
-  const group=useRef<Group>(null),initial=useRef(position),time=useSceneClock(props);
+  const group=useRef<Group>(null),initial=useRef(position),time=useSceneClock(props, 5.9);
   const previousPosition=useRef(position);
   const invalidate=useThree(state=>state.invalidate);
   useLayoutEffect(()=>{
@@ -37,7 +38,7 @@ export default function Shapes(props: SceneProps) {
     <group>
       <LessonBase subject="M" radius={3.65}/>
       <Cube kind="wood" color="#8c785b" position={[0, 0.06, -0.85]} scale={[5.85, 0.12, 2.85]} />
-      <Cube kind="paint" color="#788b85" position={[0, 0.13, -0.85]} scale={[5.65, 0.025, 2.65]} />
+      <Cube kind="paint" color="#35566c" position={[0, 0.13, -0.85]} scale={[5.65, 0.025, 2.65]} />
       {shapes.map((kind, i) => {
         const done = i < sorted;
         const kindIndex = kinds.indexOf(kind);
@@ -52,9 +53,9 @@ export default function Shapes(props: SceneProps) {
             position={
               done
                 ? [
-                    (kindIndex - 1) * 2 + ((matchingPrevious % 2) - 0.5) * 0.42,
+                    (kindIndex - 1) * 2 + ((matchingPrevious % 2) - 0.5) * 0.505,
                     0.4 + Math.floor(matchingPrevious / 4) * 0.54,
-                    1.18 + Math.floor((matchingPrevious % 4) / 2) * 0.48,
+                    1.18 + Math.floor((matchingPrevious % 4) / 2) * 0.504,
                   ]
                 : [
                     props.demo ? (i - 1) * 1.65 : ((i % 5) - 2) * 1.0,
@@ -73,10 +74,14 @@ export default function Shapes(props: SceneProps) {
       {kinds.map((kind, i) => (
         <group key={kind} position={[(i - 1) * 2, 0, 1.55]}>
           <Cube kind="wood" color="#9c825d" position={[0, 0.07, 0]} scale={[1.8, 0.14, 1.6]} />
-          <Cube kind="paint" color="#d2d2c7" position={[0, 0.145, 0]} scale={[1.63, 0.025, 1.43]} />
-          {[-0.88, 0.88].map(x => <Cube key={x} kind="wood" color="#8f7958" position={[x, 0.21, 0]} scale={[0.06, 0.26, 1.6]} />)}
-          {[-0.77, 0.77].map(z => <Cube key={z} kind="wood" color="#8f7958" position={[0, 0.21, z]} scale={[1.8, 0.26, 0.06]} />)}
-          <FocusTarget radius={.23} color={shapeColors[kind]} position={[-.68,.155,-.58]} paused={props.paused} enabled={!props.demo}><Rod kind="metal" color={shapeColors[kind]} scale={[0.07,0.01,0.07]}/></FocusTarget>
+          <Cube kind="paint" color="#ffefcf" position={[0, 0.145, 0]} scale={[1.63, 0.025, 1.43]} />
+          {[-0.88, 0.88].map(x => <Cube key={x} kind="wood" color={shapeColors[kind]} position={[x, 0.21, 0]} scale={[0.06, 0.26, 1.6]} />)}
+          {[-0.77, 0.77].map(z => <Cube key={z} kind="wood" color={shapeColors[kind]} position={[0, 0.21, z]} scale={[1.8, 0.26, 0.06]} />)}
+          <group position={[0,.23,.826]} rotation={[-.36,0,0]}>
+            <Housing at={[0,0,0]} size={[1.18,.416,.146]} radius={.043} color="#153452" />
+            <Inscription text={["球","方块","圆柱"][i]} at={[0,0,.077]}
+              width={1.057} height={.353} ink="#fff" face="#173049"/>
+          </group>
           <SceneLabel position={[0, 0.12, 0.94]}>
             {["球", "立方体", "圆柱"][i]}
           </SceneLabel>

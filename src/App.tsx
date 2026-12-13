@@ -15,8 +15,9 @@ import {
   Play,
   Plus,
   RotateCcw,
-  Settings2,
-  Shapes,
+  FlaskConical,
+  Search,
+  BookOpen,
   Sparkles,
   Star as StarIcon,
   Volume2,
@@ -29,6 +30,8 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
+import { LabDialog, DiscoveryBook } from "./components/DiscoveryBook";
+import { ObservationLog, FieldTrip, useFieldTrip } from "./components/ObservationLog";
 import { lessons } from "./content/lessons";
 import {subjects,getExperiment} from "./content/experiments";
 import type {
@@ -55,6 +58,11 @@ import { Illustration, Star } from "./components/Illustrations";
 const WorldCanvas = lazy(() => import("./components/WorldCanvas"));
 const featuredLessonIds = ["day-night", "water-cycle", "gears", "bridge", "light", "shapes"];
 const featuredLessons = featuredLessonIds.map(id => lessons.find(lesson => lesson.id === id)!);
+const firstActivities: Record<AgeBand, string[]> = {
+  "2-3": ["shapes", "light", "animal-habitats", "frog-life", "music-rhythm"],
+  "4-5": ["light", "catapult", "arch", "water-cycle", "plant-growth"],
+  "6-8": ["volcano", "moon-phases", "electric-circuit", "tower-balance", "robot-path"],
+};
 const subjectIcons = { B: Leaf, G: Globe2, H: Landmark };
 const shapeNames: Record<ShapeKind, string> = {
   sphere: "小球",
@@ -76,6 +84,12 @@ function saveStore(key: string, value: unknown) {
     /* Private browsing still supports this session. */
   }
 }
+const starsKey = "discovery-progress";
+function readStars():Record<string,boolean> | null {
+  const raw=readStore<unknown>(starsKey,null);
+  if(!raw || typeof raw!=="object" || Array.isArray(raw))return null;
+  return Object.fromEntries(Object.entries(raw).filter(([,v])=>v===true));
+}
 function route() {
   const match = location.hash.match(/^#\/lesson\/([\w-]+)(?:\?age=([\d-]+))?/);
   return {
@@ -94,22 +108,69 @@ function App() {
         : "4-5",
   );
   const [lessonId, setLessonId] = useState<LessonId | undefined>(initial.id);
-  const [completed, setCompleted] = useState<Record<string, boolean>>(() => {
-    const v = readStore<unknown>("discovery-progress", {});
-    return v && typeof v === "object" && !Array.isArray(v)
-      ? (v as Record<string, boolean>)
-      : {};
-  });
+  const [completed,setCompleted]=useState<Record<string,boolean>>(()=>readStars() ?? {});
+  function collectStar(id:LessonId,band:AgeBand){
+    // Another tab may have just collected a different age's star. Read at
+    // the moment of collection, and never save a snapshot on mount.
+    const next={...(readStars() ?? completed), [`${id}:${band}`]: true};
+    saveStore(starsKey,next);
+    setCompleted(next);
+  }
+  useEffect(()=>{
+    const sync=(event:StorageEvent)=>{
+      if(event.key===null || event.key===starsKey)setCompleted(readStars() ?? {});
+    };
+    const restore=(event:PageTransitionEvent)=>{
+      if(event.persisted)setCompleted(previous=>readStars() ?? previous);
+    };
+    window.addEventListener("storage",sync);
+    window.addEventListener("pageshow",restore);
+    return ()=>{
+      window.removeEventListener("storage",sync);
+      window.removeEventListener("pageshow",restore);
+    };
+  },[]);
   const [subject,setSubject]=useState<Subject|"ALL">("ALL");
   const [search,setSearch]=useState("");
   const [previewId,setPreviewId]=useState<LessonId | null>(null);
-  const [modal, setModal] = useState<"discoveries" | "guide" | null>(null);
+  const [modal, setModal] = useState<"discoveries" | "guide" | null>(() => location.hash === "#/discoveries" ? "discoveries" : null);
+  const [islandPaused, setIslandPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const islandHost = useRef<HTMLDivElement>(null);
+  const [islandHidden, setIslandHidden] = useState(false);
+  const catalogPosition = useRef<number | null>(null);
+  const backFromLesson = useRef<LessonId | undefined>(undefined);
+  function closePanel() {
+    if(location.hash === "#/discoveries") history.replaceState(null,"","#/");
+    setModal(null);
+  }
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onPreference = () => setIslandPaused(preference.matches);
+    preference.addEventListener("change", onPreference);
+    return () => preference.removeEventListener("change", onPreference);
+  }, []);
+  useEffect(() => {
+    if (!islandHost.current) return;
+    const observer = new IntersectionObserver(([entry])=>setIslandHidden(!entry.isIntersecting),{rootMargin:"80px"});
+    observer.observe(islandHost.current);
+    return () => observer.disconnect();
+  }, [lessonId]);
   useEffect(() => {
     const fn = () => {
       const r = route();
       setLessonId(r.id);
       if (ageBands.includes(r.age!)) setAge(r.age!);
-      window.scrollTo(0, 0);
+      setModal(location.hash === "#/discoveries" ? "discoveries" : null);
+      if (r.id || catalogPosition.current === null) window.scrollTo(0, 0);
+      else {
+        const top = catalogPosition.current;
+        requestAnimationFrame(() => {
+          if (route().id) return;
+          window.scrollTo(0,top);
+          const trigger = backFromLesson.current;
+          if(trigger) document.querySelector<HTMLButtonElement>(`button[data-activity="${trigger}"]`)?.focus({preventScroll:true});
+        });
+      }
     };
     window.addEventListener("hashchange", fn);
     return () => window.removeEventListener("hashchange", fn);
@@ -117,50 +178,42 @@ function App() {
   useEffect(() => {
     saveStore("discovery-age", age);
   }, [age]);
-  useEffect(() => {
-    saveStore("discovery-progress", completed);
-  }, [completed]);
-  useEffect(() => {
-    if (!modal) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModal(null);
-    };
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [modal]);
   const openLesson = useCallback(
     (id: LessonId) => {
+      catalogPosition.current = window.scrollY;
+      backFromLesson.current = window.scrollY > 350 ? id : undefined;
       location.hash = `/lesson/${id}?age=${age}`;
     },
     [age],
   );
   const visibleLessons=lessons.filter(l=>(subject==="ALL"||l.subject===subject)&&(!search.trim()||`${l.title}${l.subtitle}${l.description}`.includes(search.trim())));
+  const nextLesson = firstActivities[age].map(id=>lessons.find(l=>l.id===id))
+    .find(item=>item && !completed[`${item.id}:${age}`]) ??
+    lessons.find(l=>!completed[`${l.id}:${age}`]) ?? lessons[0];
   const previewLesson = featuredLessons.find(lesson => lesson.id === previewId);
   const current = lessons.find((x) => x.id === lessonId);
   const count = lessons.filter((l) => completed[`${l.id}:${age}`]).length;
   return (
     <>
       <header className="site-header">
-        <a className="brand" href="#/" aria-label="科学通识首页">
+        <a className="brand" href={import.meta.env.DEV ? "http://127.0.0.1:5179/" : "/"} aria-label="返回AI搭子首页">
           <span className="aidazi-face" aria-hidden="true"><i /><i /></span>
-          <span>
-            <b className="brand-name aidazi-brand-word">科学通识<span aria-hidden="true">✦</span></b><small>AI搭子 · 一起动手，试试看</small>
-          </span>
+          <span className="brand-name">AI搭子<span aria-hidden="true">✦</span></span>
         </a>
         <nav aria-label="主导航">
           <a href="#/" className={!current ? "nav-active" : ""}>
             <Compass size={17} />
-            探索小岛
+            科学通识
           </a>
-          <button onClick={() => setModal("discoveries")}>
+          <a href="/china/" className="other-island">认识中国</a>
+        </nav>
+        <div className="science-header-actions">
+          <button className="my-stars" onClick={() => {if(current)setModal("discoveries");else location.hash="/discoveries";}}>
             <StarIcon size={17} />
             我的发现{count > 0 && <i>{count}</i>}
           </button>
-        </nav>
-        <div className="science-header-actions">
-          <a className="host-home-link" href={import.meta.env.DEV ? "http://127.0.0.1:5190/" : "/"} aria-label="返回AI搭子首页"><ArrowLeft size={15} /><span>AI搭子</span></a>
         <button className="parent-button" onClick={() => setModal("guide")} aria-label="家长指南">
-          <Settings2 size={17} />
+          <BookOpen size={19} />
           <span>家长指南</span>
         </button>
         </div>
@@ -169,109 +222,20 @@ function App() {
         <Lesson
           key={`${current.id}:${age}`}
           lesson={current}
+          obscured={modal!==null}
           age={age}
           completed={!!completed[`${current.id}:${age}`]}
-          onComplete={() =>
-            setCompleted((p) => ({ ...p, [`${current.id}:${age}`]: true }))
-          }
+          onComplete={()=>collectStar(current.id,age)}
         />
       ) : (
         <main className="home-page">
           <section className="home-hero">
             <div className="hero-copy">
-              <span className="eyebrow">
-                <span />
-                观察 · 实验 · 发现
-              </span>
-              <h1>
-                世界这么大，
-                <br />
-                一起动手
-                <span className="title-answer">
-                  找答案
-                  <svg viewBox="0 0 240 15">
-                    <path d="M3 9Q115-4 234 7M12 14Q119 4 217 11" />
-                  </svg>
-                </span>
-                <span className="title-dot">。</span>
-              </h1>
-              <p className="hero-description">
-                转一转地球，搭一座小桥，看看光的颜色。
-                <br />
-                {lessons.length} 个三维场景，探索 STEAM、生物、地理与历史。
-              </p>
-              <div className="hero-actions">
-                <button
-                  className="primary"
-                  onClick={() =>
-                    openLesson(
-                      lessons.find((l) => !completed[`${l.id}:${age}`])?.id ??
-                        "day-night",
-                    )
-                  }
-                >
-                  <Compass size={20} />
-                  开始今天的探索
-                  <ArrowRight size={19} />
-                </button>
-                <a
-                  className="quiet-link"
-                  href="#worlds"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById("worlds")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  浏览 {lessons.length} 个场景
-                  <ChevronRight size={17} />
-                </a>
-              </div>
-              <div className="hero-promise">
-                <span>
-                  <Shapes size={15} />
-                  亲手玩一玩
-                </span>
-                <span>
-                  <Headphones size={15} />
-                  讲给你听
-                </span>
-                <span>
-                  <Leaf size={15} />
-                  按年龄探索
-                </span>
-              </div>
-            </div>
-            <div className="island-showcase">
-              <div className="island-showcase-heading"><span><Compass size={15} /> 精选动手展台</span><small>6 个实验入口</small></div>
-              <div className="island-wrap">
-                <Suspense fallback={<div className="canvas-loading"><LoaderCircle />展台正在准备…</div>}>
-                  <WorldCanvas lesson="island" state={defaultWorld()} paused={false}
-                    narrationTime={0} narrationActive={false} demo={false}
-                    onSelect={openLesson} onPreview={setPreviewId} />
-                </Suspense>
-              </div>
-              <nav className="island-choices" aria-label="精选实验入口">
-                {featuredLessons.map((lesson,index)=><button key={lesson.id}
-                  aria-label={`进入${lesson.title}`} aria-describedby="island-preview-caption"
-                  data-active={previewId===lesson.id || undefined}
-                  onPointerEnter={()=>setPreviewId(lesson.id)} onPointerLeave={()=>setPreviewId(null)}
-                  onFocus={()=>setPreviewId(lesson.id)} onBlur={()=>setPreviewId(null)}
-                  onClick={()=>openLesson(lesson.id)}>
-                  <span>{String(index+1).padStart(2,"0")}</span>{lesson.title}<ArrowRight size={12}/>
-                </button>)}
-              </nav>
-              <p id="island-preview-caption" className="island-preview-caption">
-                {previewLesson?<><b>{previewLesson.title}</b><span>{previewLesson.subtitle}</span></>:<>点击展台装置，或从下方选择一个实验。</>}
-              </p>
-            </div>
-          </section>
-          <section className="learning-path" aria-label="学习年龄">
-            <div>
-              <span className="small-label">选一个适合你的起点</span>
-              <h2>小小年纪，大大好奇</h2>
-            </div>
+              <span className="eyebrow"><FlaskConical size={20} /> 科学通识</span>
+              <h1>小小实验室，<br/><span className="title-answer">动手找答案</span></h1>
+              <p className="hero-description">转动地球，给光调色，亲手搭一座桥。</p>
+              <section className="learning-path" aria-label="学习年龄">
+                <h2>你几岁啦？</h2>
             <div className="age-options">
               {ageBands.map((a, i) => (
                 <button
@@ -291,42 +255,74 @@ function App() {
                 </button>
               ))}
             </div>
-            <div className="age-note">
-              同一个世界
-              <br />
-              <strong>不一样的发现</strong>
+              </section>
+              <div className="hero-actions">
+                <button className="primary" onClick={()=>openLesson(nextLesson.id)} aria-label={`开始今天的探索，${nextLesson.title}`}>
+                  <Play size={17} fill="currentColor" /> {count > 0 ? "继续探索" : "开始实验"} · {nextLesson.title}
+                </button>
+                <a className="quiet-link" href="#worlds" onClick={(event)=>{
+                  event.preventDefault();
+                  document.getElementById("worlds")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+                }}>全部 {lessons.length} 课 <ChevronRight size={17} /></a>
+              </div>
+            </div>
+            <div className="island-showcase" ref={islandHost}>
+              <div className="island-showcase-heading">
+                <span>点一件装置，做个实验</span>
+                <button aria-label={islandPaused ? "继续展台动画" : "暂停展台动画"} onClick={()=>setIslandPaused(value=>!value)}>
+                  {islandPaused ? <Play size={17}/> : <Pause size={17}/>}
+                </button>
+              </div>
+              <div className="island-wrap">
+                <Suspense fallback={<div className="canvas-loading"><LoaderCircle />展台正在准备…</div>}>
+                  <WorldCanvas lesson="island" state={defaultWorld()} paused={islandPaused || islandHidden || modal!==null}
+                    narrationTime={0} narrationActive={false} demo={false}
+                    onSelect={openLesson} onPreview={setPreviewId} />
+                </Suspense>
+              </div>
+              <nav className="island-choices" aria-label="精选实验入口">
+                {featuredLessons.map((lesson,index)=><button key={lesson.id}
+                  aria-label={`进入${lesson.title}`} aria-describedby="island-preview-caption"
+                  data-active={previewId===lesson.id || undefined}
+                  onPointerEnter={()=>setPreviewId(lesson.id)} onPointerLeave={()=>setPreviewId(null)}
+                  onFocus={()=>setPreviewId(lesson.id)} onBlur={()=>setPreviewId(null)}
+                  onClick={()=>openLesson(lesson.id)}>
+                  <span>{index+1}</span>{lesson.title}<ArrowRight size={12}/>
+                </button>)}
+              </nav>
+              <p id="island-preview-caption" className="island-preview-caption">
+                {previewLesson?<><b>{previewLesson.title}</b><span>{previewLesson.subtitle}</span></>:<>也可以直接选实验名称。</>}
+              </p>
             </div>
           </section>
           <section className="worlds-section" id="worlds">
             <div className="section-heading">
               <div>
-                <span className="small-label">{lessons.length} 个三维场景 · 八大学习领域</span>
+
                 <h2>
                   今天，想发现什么？ <Sparkles size={24} />
                 </h2>
               </div>
               <span className="progress-label">
                 <StarIcon size={17} />
-                <b>{count}</b> / {lessons.length} 个场景已探索
+                <b>{count}</b> / {lessons.length} 颗发现星
               </span>
             </div>
             <nav className="subject-tabs" aria-label="探索分类">
               <button aria-pressed={subject==="ALL"} onClick={()=>setSubject("ALL")}>全部 <span>{lessons.length}</span></button>
               {subjects.map(item=>{const Icon=subjectIcons[item.id as keyof typeof subjectIcons];return <button key={item.id} aria-pressed={subject===item.id} onClick={()=>setSubject(item.id)}>{Icon?<Icon size={20} aria-hidden/>:<b>{item.id}</b>}{item.name}<span>{lessons.filter(l=>l.subject===item.id).length}</span></button>})}
             </nav>
-            <div className="catalog-toolbar"><span>{subject==="ALL"?"八大学习领域，从身边到更远的世界":subjects.find(item=>item.id===subject)?.description}</span><label><span className="sr-only">搜索场景</span><input placeholder="搜索你感兴趣的场景" value={search} onChange={event=>setSearch(event.target.value)}/></label></div>
+            <div className="catalog-toolbar"><span>{subject==="ALL"?"八大学习领域，从身边到更远的世界":subjects.find(item=>item.id===subject)?.description}</span><label><Search size={18} aria-hidden/><span className="sr-only">搜索场景</span><input placeholder="搜索实验或问题" value={search} onChange={event=>setSearch(event.target.value)}/></label></div>
             {subjects.filter(group=>subject==="ALL"||group.id===subject).map(group=>{const groupLessons=visibleLessons.filter(l=>l.subject===group.id);if(!groupLessons.length)return null;return <section className="subject-section" key={group.id} aria-label={`${group.name}场景`}><div className="subject-heading"><span className="subject-letter">{group.id}</span><div><h3>{group.name}<small>{group.english}</small></h3><p>{group.description}</p></div><span>{groupLessons.length} 个场景</span></div><div className="lesson-grid">
               {groupLessons.map((l) => (
                 <button
-                  className="lesson-card"
+                  className="lesson-card" data-activity={l.id}
                   key={l.id}
                   onClick={() => openLesson(l.id)}
                   style={{ "--card-color": l.color } as React.CSSProperties}
                 >
                   <div className="card-art">
-                    <span className="card-category">{l.category}</span>
                     <Illustration id={l.id} />
-                    <span className="card-number">{String(lessons.indexOf(l)+1).padStart(2,"0")}</span>
                     {completed[`${l.id}:${age}`] && (
                       <span className="card-done">
                         <Check size={14} />
@@ -361,7 +357,7 @@ function App() {
       <footer>
         <a className="footer-brand" href="#/">
           <Sparkles size={16} />
-          小小发现家
+          科学通识
         </a>
         <span>让好奇心发芽，让发现发生。</span>
         <button onClick={() => setModal("guide")}>
@@ -370,49 +366,24 @@ function App() {
         </button>
       </footer>
       {modal && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-            className="modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <LabDialog label={modal === "discoveries" ? "我的发现收藏" : "给大朋友的陪伴指南"} onClose={closePanel}>
+          <section className="modal">
             <button
               autoFocus
               className="close-button"
               aria-label="关闭"
-              onClick={() => setModal(null)}
+              onClick={closePanel}
             >
               <X />
             </button>
             {modal === "discoveries" ? (
-              <>
-                <Star className="modal-star" />
-                <span className="small-label">好奇心的足迹</span>
-                <h2 id="modal-title">我的发现收藏</h2>
-                <p>每次完成探索，就把一颗发现星装进口袋。</p>
-                <div className="discovery-list">
-                  {lessons.map((l) => (
-                    <div key={l.id}>
-                      <span>{l.title}</span>
-                      <span>
-                        {ageBands.map((a) => (
-                          <span
-                            className={`age-star ${completed[`${l.id}:${a}`] ? "earned" : ""}`}
-                            key={a}
-                            title={`${a}岁`}
-                          >
-                            <StarIcon size={17} />
-                            <small>{a}</small>
-                          </span>
-                        ))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="fine-print">探索记录保存在这台设备的浏览器里。</p>
-              </>
+              <DiscoveryBook lessons={lessons} age={age} bands={ageBands} completed={completed}
+                onOpen={(id,band)=>{
+                  setModal(null);
+                  if(current?.id===id && band===age)return;
+                  if(!current)catalogPosition.current=window.scrollY;
+                  location.hash=`/lesson/${id}?age=${band}`;
+                }}/>
             ) : (
               <>
                 <span className="guide-icon">
@@ -443,33 +414,37 @@ function App() {
                 <button
                   className="text-button"
                   onClick={() => {
-                    if (window.confirm("清空这台设备上的全部探索记录？"))
+                    if (window.confirm("清空这台设备上的全部科学发现星？")) {
+                      saveStore(starsKey,{});
                       setCompleted({});
+                    }
                   }}
                 >
-                  清空本机探索记录
+                  清空本机科学发现星
                 </button>
               </>
             )}
           </section>
-        </div>
+        </LabDialog>
       )}
     </>
   );
 }
 function Lesson({
   lesson,
+  obscured,
   age,
   completed,
   onComplete,
 }: {
   lesson: LessonDefinition;
+  obscured: boolean;
   age: AgeBand;
   completed: boolean;
   onComplete: () => void;
 }) {
   const [step, setStep] = useState(0),
-    [w, setW] = useState(()=>initialWorld(lesson.id)),
+    [w, setW] = useState(()=>initialWorld(lesson.id, age)),
     [e, setE] = useState(defaultEvidence),
     [paused, setPaused] = useState(false),
     [carBusy,setCarBusy]=useState(false),
@@ -494,6 +469,8 @@ function Lesson({
     }
   }, [step, handsOn, pinObservation]);
 
+  const trip=useFieldTrip(lesson.id);
+  const onTrail=trip && new URLSearchParams(location.search).get("journey")===lesson.id;
   const experiment=getExperiment(lesson.id);
   const handleSceneUnavailable = useCallback(() => {
     setSceneUnavailable(true);
@@ -503,6 +480,9 @@ function Lesson({
   }, []);
   const track = lesson.tracks[age],
     narration = useNarration(track.steps[step].clip);
+  useEffect(()=>{
+    if ((obscured || celebrate) && ["playing","loading"].includes(narration.status)) narration.pause();
+  },[obscured,celebrate,narration.status,narration.pause]);
   useEffect(() => {
     const fn = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", fn);
@@ -542,6 +522,7 @@ function Lesson({
   }
   function bridgeRun() {
     if(carBusy)return;
+    resumeObservation();
     if (!w.deck) {setFeedback("先给小桥放上桥面吧。");return;}
     setCarBusy(true);
     update({...w,carRun:w.carRun+1});
@@ -577,6 +558,7 @@ function Lesson({
   }
   function runExperiment(){
     if(experimentBusy || sceneUnavailable)return;
+    resumeObservation();
     setExperimentBusy(true);setFeedback("");
     update({...w,experimentRun:w.experimentRun+1});
   }
@@ -584,7 +566,7 @@ function Lesson({
     if(!experimentBusy||runId!==w.experimentRun)return;
     setExperimentBusy(false);
     setE(previous=>({...previous,experimentCompleted:previous.experimentCompleted+1,experimentResults:[...previous.experimentResults,{value:w.experimentValue,option:w.experimentOption}],experimentValues:[...new Set([...previous.experimentValues,w.experimentValue])],experimentOptions:[...new Set([...previous.experimentOptions,w.experimentOption])]}));
-    setFeedback("观察完成，可以改变一个条件，再试试看。");
+    setFeedback("");
   }
   function onAction(action: WorldAction) {
     if (step === 0) return;
@@ -617,7 +599,7 @@ function Lesson({
     narration.stop();
     setCarBusy(false);
     setExperimentBusy(false);
-    setW(initialWorld(lesson.id));
+    setW(initialWorld(lesson.id, age));
     setE(defaultEvidence());
     setPaused(false);
     setFeedback("");
@@ -630,11 +612,19 @@ function Lesson({
     setStep(next);
     setPaused(false);
     setFeedback("");
-    if (next > 0) {
-      setW(initialWorld(lesson.id));
-      setE(defaultEvidence());
-    }
+    setW(initialWorld(lesson.id, age));
+    setE(defaultEvidence());
     setCelebrate(false);
+  }
+  const resumeAudioAfterCompare = useRef(false);
+  function comparePhotos(open:boolean) {
+    if(open) {
+      resumeAudioAfterCompare.current = narration.status==="playing" || narration.status==="loading";
+      if(resumeAudioAfterCompare.current) narration.pause();
+    } else if(resumeAudioAfterCompare.current) {
+      resumeAudioAfterCompare.current=false;
+      if(!document.hidden && narration.status==="paused") void narration.play();
+    }
   }
   const ready = taskComplete(lesson.id, age, step, w, e);
   function predict(day: boolean) {
@@ -648,13 +638,17 @@ function Lesson({
     } else setFeedback("再观察一下小屋现在的位置，转半圈后它会面对太阳吗？");
   }
   const effectivePaused = paused || narration.status === "paused";
+  function resumeObservation() {
+    setPaused(false);
+    if (narration.status === "paused") void narration.play();
+  }
   const stageLabels = ["看一看", "动手试", "发现规律"];
   return (
     <main className="lesson-page" data-lesson={lesson.id} data-age={age}>
       <div className="lesson-topline">
-        <a className="back-link" href="#/">
+        <a className="back-link" href={onTrail ? `/?trail=${lesson.id}#routes` : "#/"}>
           <ArrowLeft size={18} />
-          回到小岛
+          {onTrail ? "返回探索路线" : "回到小岛"}
         </a>
         <span>
           {age.replace("-", "–")} 岁 ·{" "}
@@ -677,7 +671,7 @@ function Lesson({
       <div className="lesson-title-row">
         <div>
           <span className="small-label">
-            {lesson.category} · {lesson.subtitle}
+            {onTrail && trip ? `第一站 · ${trip.title}  →  ${trip.destination}` : `${lesson.category} · ${lesson.subtitle}`}
           </span>
           <h1>{lesson.title}</h1>
         </div>
@@ -688,7 +682,7 @@ function Lesson({
               aria-current={step === i ? "step" : undefined}
               className={step === i ? "current" : step > i ? "past" : ""}
               disabled={i > step}
-              onClick={() => changeStep(i)}
+              onClick={() => { if (step !== i) changeStep(i); }}
             >
               <span>{step > i ? <Check size={15} /> : i + 1}</span>
               {label}
@@ -696,7 +690,7 @@ function Lesson({
           ))}
         </div>
       </div>
-      <div className={`lesson-workspace${focusMode ? " lesson-workspace-focus" : ""}`} data-pin-observation={handsOn && pinObservation}>
+      <div className={`lesson-workspace${focusMode ? " lesson-workspace-focus" : ""}`} data-pin-observation={handsOn && pinObservation} data-intro={step===0}>
         <section ref={observationRef} className="experiment">
           <div className="experiment-badges" data-observing={(experimentBusy || carBusy) && !effectivePaused && !hidden}>
             <span>
@@ -716,7 +710,7 @@ function Lesson({
             </button>
             <button
               onClick={() => {
-                if (narration.status === "playing") {
+                if (narration.status === "playing" || narration.status === "loading") {
                   narration.pause();
                   setPaused(true);
                 } else if (narration.status === "paused") {
@@ -742,11 +736,12 @@ function Lesson({
               <WorldCanvas
                 lesson={lesson.id}
                 state={w}
-                paused={paused || hidden || narration.status === "paused"}
+                paused={paused || hidden || obscured || celebrate || narration.status === "paused"}
                 narrationTime={narration.time}
                 narrationActive={narration.active}
                 demo={step === 0}
                 playbackRate={playbackRate}
+                onCompare={comparePhotos}
                 onUnavailable={handleSceneUnavailable}
                 onAction={onAction}
               />
@@ -756,7 +751,7 @@ function Lesson({
             {step === 0 ? (
               <>
                 <Volume2 size={16} />
-                点击“听讲解”，看看这个世界怎样变化
+                {track.steps[0].instruction || track.goal}
               </>
             ) : (
               <>
@@ -777,10 +772,10 @@ function Lesson({
                 <Headphones size={23} />
               </span>
               <div>
-                <span>小岛讲解员</span>
+
                 <h2 key={step}>{track.steps[step].title}</h2>
               </div>
-              <span className="step-count">0{step + 1} / 03</span>
+
             </div>
             <p className="narration-text" aria-live="polite">
               {track.steps[step].clip.text}
@@ -792,6 +787,7 @@ function Lesson({
                 }}
               />
             </div>
+            <div className={step===0 ? "intro-actions" : "audio-actions"}>
             <div className="audio-controls">
               <button
                 className="audio-play"
@@ -828,10 +824,14 @@ function Lesson({
                 <RotateCcw size={17} />
                 重听
               </button>
-              <span className="audio-time">
+              <span className="audio-time" hidden={!narration.duration}>
                 {Math.floor(narration.time)} / {Math.ceil(narration.duration)}{" "}
                 秒
               </span>
+            </div>
+            {step===0 && <button className="primary next-button" onClick={()=>changeStep(1)} disabled={!ready}>
+              <span>我来试试看</span><ArrowRight size={18}/>
+            </button>}
             </div>
             {narration.status === "error" && (
               <p role="alert" className="audio-error">
@@ -841,7 +841,7 @@ function Lesson({
           </section>
           <section className="controls-card">
             <div className="controls-heading">
-              <span>{step === 0 ? "准备好出发了吗？" : "轮到你来试试"}</span>
+              <span>{step === 0 ? "试试看" : "轮到你来试试"}</span>
               {step > 0 && (
                 <button onClick={reset}>
                   <RotateCcw size={15} />
@@ -855,7 +855,7 @@ function Lesson({
                   <Lightbulb size={31} />
                 </span>
                 <p>{track.goal}</p>
-                <small>先听一听，再亲手发现。</small>
+                <small>动手时，点相机就能把两次变化放在一起看。</small>
               </div>
             ) : (
               <>
@@ -864,9 +864,16 @@ function Lesson({
                   {experiment&&<div className="extended-controls" data-experiment={experiment.id}>
                     <label className="experiment-parameter"><span>{experiment.parameterLabel}<output>{w.experimentValue}</output></span><input type="range" aria-label={experiment.parameterLabel} min={experiment.min} max={experiment.max} step="1" value={w.experimentValue} disabled={experimentBusy} onChange={event=>update({...w,experimentValue:Number(event.target.value)})}/></label>
                     <div className="parameter-steppers"><button aria-label={`减少${experiment.parameterLabel}`} disabled={experimentBusy||w.experimentValue<=experiment.min} onClick={()=>update({...w,experimentValue:w.experimentValue-1})}><Minus size={18}/></button><span>{experiment.min} — {experiment.max}</span><button aria-label={`增加${experiment.parameterLabel}`} disabled={experimentBusy||w.experimentValue>=experiment.max} onClick={()=>update({...w,experimentValue:w.experimentValue+1})}><Plus size={18}/></button></div>
-                    <span className="experiment-option-label">{experiment.optionLabel}</span><div className="experiment-options">{experiment.options.map((option,index)=><button key={option} disabled={experimentBusy||(age==="4-5"&&step===2)} aria-pressed={w.experimentOption===index} onClick={()=>update({...w,experimentOption:index})}>{option}</button>)}</div>
+                    <span className="experiment-option-label">
+                      {experiment.optionLabel}{age === "4-5" && step === 2 ? " · 保持不变" : ""}
+                    </span><div className="experiment-options">{experiment.options.map((option,index)=><button key={option} disabled={experimentBusy||(age==="4-5"&&step===2)} aria-pressed={w.experimentOption===index} onClick={()=>update({...w,experimentOption:index})}>{option}</button>)}</div>
                     <button className="wide-control experiment-run" disabled={experimentBusy} onClick={runExperiment}><Play size={18}/>{experimentBusy?"观察变化中…":experiment.actionLabel}</button>
-                    {e.experimentCompleted>0&&<small className="control-note">已完成 {e.experimentCompleted} 次观察 · 比较了 {e.experimentValues.length} 种参数</small>}
+                    <ObservationLog experiment={experiment} completed={e.experimentResults} ready={ready} age={age}
+                      challenge={step === 2} running={experimentBusy} paused={effectivePaused} onResume={resumeObservation}
+                      onRepeat={(value,option) => {
+                        const locked = age === "4-5" && step === 2;
+                        setW(previous=>({...previous,experimentValue:value,experimentOption:locked ? previous.experimentOption : option}));
+                      }} />
                   </div>}
 
                   {lesson.id === "day-night" && (
@@ -1188,7 +1195,7 @@ function Lesson({
                 )}
               </>
             )}
-            <button
+            {step>0 && <button
               className="primary next-button"
               disabled={!ready}
               onClick={() => {
@@ -1199,12 +1206,7 @@ function Lesson({
                 }
               }}
             >
-              {step === 0 ? (
-                <>
-                  <span>我来试试看</span>
-                  <ArrowRight size={18} />
-                </>
-              ) : step === 1 ? (
+              {step === 1 ? (
                 <>
                   <span>去发现小规律</span>
                   <ArrowRight size={18} />
@@ -1213,11 +1215,11 @@ function Lesson({
                 <>
                   <StarIcon size={19} />
                   <span>
-                    {completed ? "再收下一颗好奇心" : "收下这颗发现星"}
+                    {completed ? "完成这次观察" : "收下这颗发现星"}
                   </span>
                 </>
               )}
-            </button>
+            </button>}
           </section>
         </aside>
       </div>
@@ -1236,13 +1238,8 @@ function Lesson({
         )}
       </div>
       {celebrate && (
-        <div className="celebration-backdrop">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="探索完成"
-            className="celebration"
-          >
+        <LabDialog label="探索完成" className="award" onClose={()=>setCelebrate(false)}>
+          <section className="celebration">
             <div className="star-burst">
               <Star />
               {["✧", "✦", "✧", "✦"].map((x, i) => (
@@ -1251,9 +1248,10 @@ function Lesson({
                 </span>
               ))}
             </div>
-            <span className="small-label">又多了一个小小发现</span>
+            <span className="small-label">实验完成，看看你的发现</span>
             <h2>好奇心，闪闪发光！</h2>
             <p>{track.success}</p>
+            <FieldTrip trip={trip} />
             <div>
               <button className="primary" onClick={() => setCelebrate(false)}>
                 <Compass size={18} />
@@ -1265,7 +1263,7 @@ function Lesson({
               </a>
             </div>
           </section>
-        </div>
+        </LabDialog>
       )}
     </main>
   );

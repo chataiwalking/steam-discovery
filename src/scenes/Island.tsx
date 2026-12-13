@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SceneHtml as Html } from "../components/SceneHtml";
+import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, PlaneGeometry, type Group } from "three";
 import type { LessonId } from "../types";
@@ -7,6 +8,25 @@ import { Globe, ToyCar, BridgeModel, Lamp, ShapeToy } from "./toyModels";
 import { PhysicalMaterial } from "./materials";
 import { Ball, Cube, Gear, Rod, useSceneClock, type SceneProps } from "./shared";
 import { GearMarker, HoverAura, LiftOnHover, WaterRipples } from './MathCoreEffects';
+
+const trayColors = ["#5683da", "#22aaa8", "#e9a12a", "#f47a54", "#dc6596", "#8663c7"];
+const rounded = { radius: .16, smoothness: 3 };
+
+function DisplayTray({ index, active }: { index:number; active:boolean }) {
+  const color=trayColors[index-1];
+  return <>
+    <RoundedBox {...rounded} args={[2.76, .41, 2.6]} position={[0,-.075,0]} castShadow receiveShadow>
+      <meshStandardMaterial color={color} roughness={.45} />
+    </RoundedBox>
+    <RoundedBox radius={.11} smoothness={3} args={[2.66,.22,2.49]} position={[0,.08,0]} receiveShadow>
+      <meshStandardMaterial color={active ? "#fff3c7" : "#fffdf1"} roughness={.68} />
+    </RoundedBox>
+    {[-.92, .92].map(x=><mesh key={x} position={[x,.19,1.03]}>
+      <cylinderGeometry args={[.045,.045,.02,12]} />
+      <meshStandardMaterial color={color} metalness={.12} />
+    </mesh>)}
+  </>;
+}
 
 function Stop({ position, title, index, id, children, props }: {
   position: [number, number, number]; title: string; index: number;
@@ -19,18 +39,16 @@ function Stop({ position, title, index, id, children, props }: {
       onPointerOver={e => { e.stopPropagation(); setHovered(true); props.onPreview?.(id); document.body.style.cursor = "pointer"; invalidate(); }}
       onPointerOut={() => { setHovered(false); props.onPreview?.(null); document.body.style.cursor = ""; invalidate(); }}
       onClick={e => { e.stopPropagation(); document.body.style.cursor = ""; invalidate(); props.onSelect?.(id); }}>
-      <Cube kind="metal" color="#34434b" scale={[2.45, 0.13, 2.3]} position={[0, 0.05, 0]} />
-      <Cube kind="stone" color="#d0d1c8" scale={[2.38, 0.07, 2.23]} position={[0, 0.14, 0]} />
-      <Cube kind="metal" color={hovered ? "#a0b8b5" : "#71837f"} scale={[0.78, 0.028, 0.14]} position={[0, 0.193, 0.92]} />
+      <DisplayTray index={index} active={hovered} />
       <HoverAura active={hovered} radius={1.24} paused={props.paused}/>
       <LiftOnHover hovered={hovered} paused={props.paused}>{children}</LiftOnHover>
-      <Html center position={[0.88, 0.26, 1.04]} zIndexRange={[10, 0]} style={{ pointerEvents: "auto" }}>
+      <Html center position={index < 4 ? [-1.07, .4, -.68] : [0, .05, 1.33]} zIndexRange={[10, 0]} style={{ pointerEvents: "auto" }}>
         <button type="button" className="island-pin" aria-label={`探索${title}`} aria-describedby="island-preview-caption"
           onPointerEnter={() => props.onPreview?.(id)} onPointerLeave={() => props.onPreview?.(null)}
           onFocus={() => props.onPreview?.(id)} onBlur={() => props.onPreview?.(null)}
           onClick={e => { e.stopPropagation(); props.onSelect?.(id); }}
           data-active={hovered || undefined}>
-          <span className="island-pin-number">{index}</span>
+          <span className="island-pin-number" style={{ backgroundColor: trayColors[index-1] }}>{index}</span>
         </button>
       </Html>
     </group>
@@ -81,44 +99,51 @@ export default function Island(props: SceneProps) {
     if(car.current)car.current.position.x=Math.sin(time.current*.3)*1.8;
   });
   return (
-    <group position={[0, -0.5, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.33, 0]} receiveShadow>
-        <planeGeometry args={[50, 50]} />
-        <meshStandardMaterial color="#bec7c8" roughness={0.88} />
-      </mesh>
-      {/* A real workbench: oak slab, steel apron, cross bars and inset display trays. */}
-      <Cube kind="wood" color="#a38863" scale={[9.85, 0.26, 6.8]} position={[0, -0.08, 0]} />
-      <Cube kind="metal" color="#293940" scale={[9.75, 0.3, 6.7]} position={[0, -0.34, 0]} />
-      {[-4.3, 4.3].flatMap(x => [-2.9, 2.9].map(z => <Cube key={`${x}-${z}`} kind="metal" color="#24343c" scale={[0.18, 0.93, 0.18]} position={[x, -0.86, z]} />))}
-      {[-2.9, 2.9].map(z => <Cube key={z} kind="metal" color="#34424a" scale={[8.65, 0.11, 0.13]} position={[0, -1.08, z]} />)}
-      {[-4.3, 4.3].map(x => <Cube key={x} kind="metal" color="#34424a" scale={[0.13, 0.11, 5.85]} position={[x, -1.08, 0]} />)}
-      <Stop props={props} id="day-night" title="昼夜的秘密" index={1} position={[-3.13, 0.1, -1.72]}>
+    <group position={[0, -.15, 0]}>
+      <RoundedBox radius={.28} smoothness={4} args={[9.99,.66,6.78]} position={[0,-.72,0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#394f74" roughness={.43} />
+      </RoundedBox>
+      <RoundedBox radius={.20} smoothness={4} args={[10.11,.41,6.9]} position={[0,-.34,0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#ebc790" roughness={.58} />
+      </RoundedBox>
+      <RoundedBox radius={.22} smoothness={3} args={[9.65,.54,3.05]} position={[0,.01,-1.64]} castShadow receiveShadow>
+        <meshStandardMaterial color="#efce9e" roughness={.72} />
+      </RoundedBox>
+      {[-4.26,4.26].flatMap(x=>[-2.66,2.66].map(z=>
+        <Rod key={x+":"+z} kind="wood" color="#cc9452" scale={[.21,.71,.21]} position={[x,-1.37,z]}/>
+      ))}
+      {[-1.57,1.57].map(x=><group key={x}>
+        <Cube kind="metal" color="#f7d579" position={[x,-.68,3.397]} scale={[.035,.47,.036]} />
+        <Cube kind="metal" color="#ffd284" position={[x*2,-.68,3.41]} scale={[.72,.084,.087]} />
+      </group>)}
+      <Cube kind="metal" color="#ffd284" position={[0,-.68,3.41]} scale={[.72,.084,.087]} />
+      <Stop props={props} id="day-night" title="昼夜的秘密" index={1} position={[-3.13, 0.57, -1.60]}>
         <Rod kind="metal" color="#455358" position={[0, 0.26, 0]} scale={[0.51, 0.14, 0.51]} />
         <Rod kind="metal" color="#8f9fa2" position={[0, 0.53, 0]} scale={[0.055, 0.5, 0.055]} />
         <mesh position={[0, 1.36, 0]} rotation={[0, 0, -0.3]}><torusGeometry args={[0.97, 0.025, 8, 64]} /><PhysicalMaterial kind="metal" color="#7f949b" /></mesh>
         <group ref={earth} position={[0, 1.36, 0]} scale={0.61}><Globe small time={time}/></group>
       </Stop>
-      <Stop props={props} id="water-cycle" title="小水滴旅行" index={2} position={[0, 0.1, -1.72]}><Watershed props={props}/></Stop>
-      <Stop props={props} id="gears" title="齿轮朋友" index={3} position={[3.13, 0.1, -1.72]}>
-        <Cube kind="metal" color="#44535d" position={[0, 1.06, -0.17]} scale={[1.93, 1.64, 0.11]} />
-        <Cube kind="metal" color="#a5b1b5" position={[0, 1.06, -0.098]} scale={[1.78, 1.5, 0.035]} />
+      <Stop props={props} id="water-cycle" title="小水滴旅行" index={2} position={[0, 0.57, -1.60]}><Watershed props={props}/></Stop>
+      <Stop props={props} id="gears" title="齿轮朋友" index={3} position={[3.13, 0.57, -1.60]}>
+        <Cube kind="metal" color="#35658a" position={[0, 1.06, -0.17]} scale={[1.93, 1.64, 0.11]} />
+        <Cube kind="metal" color="#bde1ee" position={[0, 1.06, -0.098]} scale={[1.78, 1.5, 0.035]} />
         {[-0.78, 0.78].flatMap(x => [0.44, 1.69].map(y => <Rod key={`${x}-${y}`} kind="metal" color="#394951" position={[x, y, -0.07]} rotation={[Math.PI / 2, 0, 0]} scale={[0.035, 0.016, 0.035]} />))}
-        <group position={[-0.4, 1.1, 0]} ref={gears} scale={0.49}><Gear color="#a0aaaf" /><GearMarker radius={1}/></group>
-        <group position={[0.42, 1.1, 0]} ref={smallGear} scale={0.327}><Gear teeth={8} color="#ad8f5c" /><GearMarker radius={1}/></group>
+        <group position={[-0.4, 1.1, 0]} ref={gears} scale={0.49}><Gear color="#eb9231" /><GearMarker radius={1}/></group>
+        <group position={[0.42, 1.1, 0]} ref={smallGear} scale={0.327}><Gear teeth={8} color="#df547c" /><GearMarker radius={1}/></group>
       </Stop>
-      <Stop props={props} id="bridge" title="小小造桥师" index={4} position={[-3.13, 0.1, 1.55]}>
+      <Stop props={props} id="bridge" title="小小造桥师" index={4} position={[-3.13, 0.16, 1.55]}>
         <Cube kind="water" color="#477b85" position={[0, 0.235, 0]} scale={[2.15, 0.07, 1.6]} />
         <group scale={0.34} position={[0, 0.27, 0]}><BridgeModel /><group ref={car} position={[-.6,.846,0]}><ToyCar /></group></group>
       </Stop>
-      <Stop props={props} id="light" title="彩光画室" index={5} position={[0, 0.1, 1.55]}>
+      <Stop props={props} id="light" title="彩光画室" index={5} position={[0, 0.16, 1.55]}>
         <Cube kind="metal" color="#40505b" position={[0, 1, -0.49]} scale={[1.95, 1.52, 0.07]} />
-        <Cube kind="paint" color="#d9dcda" position={[0, 1.03, -0.44]} scale={[1.8, 1.34, 0.025]} />
+        <Cube kind="paint" color="#142e47" position={[0, 1.03, -0.44]} scale={[1.8, 1.34, 0.025]} />
         {["#e94735", "#55bc73", "#447bd0"].map((color, i) => <group key={color}>
-          <mesh position={[(i - 1) * 0.29, 1.05 + (i === 1 ? 0.17 : 0), -0.416]}><circleGeometry args={[0.32, 32]} /><meshBasicMaterial color={color} transparent opacity={0.58} blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
+          <mesh position={[(i - 1) * 0.29, 1.05 + (i === 1 ? 0.17 : 0), -0.416]}><circleGeometry args={[0.32, 32]} /><meshBasicMaterial color={color} transparent opacity={0.95} blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
           <group position={[(i - 1) * 0.61, 0.21, 0.47]} scale={0.53}><Lamp color={color} /></group>
         </group>)}
       </Stop>
-      <Stop props={props} id="shapes" title="形状与数量" index={6} position={[3.13, 0.1, 1.55]}>
+      <Stop props={props} id="shapes" title="形状与数量" index={6} position={[3.13, 0.16, 1.55]}>
         <Cube kind="wood" color="#806d51" position={[0, 0.27, 0]} scale={[1.94, 0.15, 1.6]} />
         <group position={[-0.46, 0.72, -0.17]} rotation={[0, 0.17, 0]}><ShapeToy kind="cube" size={0.45} /></group>
         <group position={[0.45, 0.63, 0.38]}><ShapeToy kind="sphere" size={0.3} /></group>

@@ -5,13 +5,37 @@ import { MathUtils, OrthographicCamera, Vector3 } from "three";
 
 export type SceneView = "perspective" | "front" | "top" | "orbit";
 
-function presetPosition(lesson: string, view: SceneView, targetY: number) {
-  if (lesson === "island") return new Vector3(7.5, 9.5, 12);
+// Compose from the experiment's working surface. The target stays on the
+// specimen, so changing the view never moves the centre to an empty plinth.
+type Framing = { elevation: number; azimuth: number; target: number; height: number };
+const profiles = new Map<string, Framing>();
+function frame(ids: string, elevation: number, azimuth: number, target: number, height: number) {
+  for (const id of ids.split(" ")) profiles.set(id, { elevation, azimuth, target, height });
+}
+frame("island", 34, 16, .20, 8.56);
+frame("cell-world", 15, 14, 1.74, 4.8);
+frame("day-night", 13, 17, 1.04, 5.24);
+frame("moon-phases", 20, 13, 1.04, 5.6);
+frame("gears light shadow-theater", 15, 4, 1.28, 5.6);
+frame("solar-system seasons", 44, 17, .36, 7.02);
+frame("counting number-line addition subtraction measurement", 34, 9, .53, 6.12);
+frame("pattern-design fractions area-tiles map-directions contour-map", 43, 9, .32, 6.9);
+frame("weather-map river-journey landforms plate-motion", 38, 22, .53, 6.58);
+frame("electric-circuit robot-path binary-code telegraph music-rhythm", 36, 13, .52, 6.25);
+frame("silk-road movable-type woodblock-printing paper-making writing-history", 34, 14, .7, 6.25);
+frame("balance-scale lever bridge ramp suspension-bridge", 21, 12, .85, 5.68);
+frame("plant-growth water-cycle tower-balance wind-turbine crane pulley", 23, 19, 1.37, 6.86);
+frame("flower-pollination animal-habitats food-chain frog-life butterfly-life", 27, 17, .79, 5.98);
+frame("sound-waves shadows color-wheel", 21, 8, 1.05, 5.69);
+const ordinary = { elevation: 26, azimuth: 21, target: 1.03, height: 6.22 };
+
+function presetPosition(profile: Framing, view: SceneView, targetY: number) {
   if (view === "front") return new Vector3(0, targetY + .4, 14);
   if (view === "top") return new Vector3(0, 15, .001);
-  if (lesson === "balance-scale" || lesson === "lever") return new Vector3(0, 6.5, 11);
-  if (lesson === "gears" || lesson === "light") return new Vector3(1, 5, 13);
-  return new Vector3(5, 6.5, 10);
+  const elevation = MathUtils.degToRad(profile.elevation);
+  const azimuth = MathUtils.degToRad(profile.azimuth);
+  const distance = Math.cos(elevation) * 14;
+  return new Vector3(distance * Math.sin(azimuth), targetY + 14 * Math.sin(elevation), distance * Math.cos(azimuth));
 }
 
 /** Changing a viewing angle is available even when the experiment clock is paused. */
@@ -26,15 +50,18 @@ export function SceneCamera({ lesson, view, zoom, resetToken }: {
   const previous = useRef<{lesson: string; view: SceneView; reset: number} | null>(null);
   const island = lesson === "island";
   const specimen = lesson === "cell-world";
-  const targetY = island ? .25 : specimen ? 1.8 : 1.35;
+  const profile = profiles.get(lesson) ?? ordinary;
+  const targetY = profile.target;
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera)) return;
-    const scale = Math.min(size.width / (island ? 12.4 : specimen ? 5 : 8.5), size.height / (island ? 9.4 : specimen ? 4.4 : 6.6)) * zoom;
+    // A top-down view needs the full diameter even on a landscape screen.
+    const fitHeight = !specimen && view === "top" ? 8.32 : profile.height;
+    const scale = Math.min(size.width / (island ? 12.35 : specimen ? 5.25 : 8.48), size.height / fitHeight) * zoom;
     const prev = previous.current;
     const firstView = !prev || prev.lesson !== lesson;
     const changePreset = firstView || prev.view !== view || prev.reset !== resetToken;
     const end = view === "orbit" ? camera.position.clone()
-      : changePreset ? presetPosition(lesson, view, targetY)
+      : changePreset ? presetPosition(profile, view, targetY)
       : transition.current?.end.clone() ?? camera.position.clone();
     previous.current = { lesson, view, reset: resetToken };
     if (firstView || view === "orbit" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -49,7 +76,7 @@ export function SceneCamera({ lesson, view, zoom, resetToken }: {
       transition.current = { start: camera.position.clone(), end, initialZoom: camera.zoom, endZoom: scale, startedAt: performance.now() };
     }
     invalidate();
-  }, [camera, size.width, size.height, island, specimen, targetY, lesson, view, zoom, resetToken, invalidate]);
+  }, [camera, size.width, size.height, island, specimen, targetY, profile, lesson, view, zoom, resetToken, invalidate]);
 
   useFrame(() => {
     const move = transition.current;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { SceneHtml as Html } from "../components/SceneHtml";
 import { DoubleSide, ExtrudeGeometry, Path, Shape, type Group } from "three";
@@ -9,15 +9,66 @@ import { useSceneAnnotation, worldVisible } from '../components/SceneAnnotations
 export type SceneProps = WorldCanvasProps;
 type MeshProps = ThreeElements["mesh"] & { color?: string; roughness?: number; kind?: MaterialKind };
 
-export function useSceneClock(props: SceneProps) {
+/** During the introductory step, show one silent demonstration, then hold its final pose.
+ * A narration takes ownership of the same clock as soon as playback starts. The hands-on
+ * step starts at zero, even if the introduction was stopped halfway through. */
+export function useSceneClock(props: SceneProps, silentDuration = 0) {
   const time = useRef(0);
+  const previewElapsed = useRef(0);
+  const previousFrame = useRef<number | null>(null);
+  const narrated = useRef(false);
+  const reducedMotion = useMemo(
+    () => silentDuration ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
+    [silentDuration],
+  );
+  useLayoutEffect(() => {
+    time.current = 0;
+    narrated.current = false;
+    previewElapsed.current = 0;
+  }, [props.demo, props.lesson]);
+  // Demand rendering after a pause can deliver a large first delta. Only count
+  // consecutive frames of visible, unpaused preview time.
+  useLayoutEffect(() => {
+    previousFrame.current = null;
+  }, [props.paused, props.demo, props.lesson]);
   useFrame((_, delta) => {
-    if (props.paused) return;
-    if (props.demo)
-      time.current = props.narrationActive ? props.narrationTime : 0;
-    else time.current += Math.min(delta, 0.06) * (props.playbackRate ?? 1);
+    if (props.paused || document.hidden) {
+      previousFrame.current = null;
+      return;
+    }
+    if (!props.demo) {
+      time.current += Math.min(delta, .06) * (props.playbackRate ?? 1);
+    } else if (props.narrationActive) {
+      narrated.current = true;
+      time.current = props.narrationTime;
+    } else if (silentDuration && !narrated.current && previewElapsed.current < 4.25) {
+      if (reducedMotion?.matches) {
+        previousFrame.current = null;
+        return;
+      }
+      const now = performance.now();
+      const elapsed = previousFrame.current === null ? 0 : (now - previousFrame.current) / 1000;
+      previousFrame.current = now;
+      previewElapsed.current = Math.min(4.25, previewElapsed.current + elapsed);
+      const fraction = Math.max(0, (previewElapsed.current - .45) / 3.8);
+      time.current = silentDuration * fraction;
+    }
   }, -2);
   return time;
+}
+
+/** Schedule a React change only when a demonstration passes into the next visible stage. */
+export function useClockStage(clock: React.RefObject<number>, stages: number, secondsPerStage: number, enabled: boolean) {
+  const [stage, setStage] = useState(0);
+  const previous = useRef(0);
+  useFrame(() => {
+    const next = enabled ? Math.min(stages - 1, Math.floor(clock.current / secondsPerStage)) : 0;
+    if (next !== previous.current) {
+      previous.current = next;
+      setStage(next);
+    }
+  }, -1);
+  return stage;
 }
 
 export function Ball({
@@ -241,7 +292,7 @@ export function Gear({
   return (
     <group rotation={[0, 0, angle]}>
       <mesh geometry={geometry} castShadow receiveShadow>
-        <PhysicalMaterial kind="metal" color="#adb8bd" roughness={.24} />
+        <PhysicalMaterial kind="metal" color={color} roughness={.32} />
       </mesh>
       <mesh position={[0, 0, .29]}>
         <torusGeometry args={[radius * .23, .04, 10, 48]} />
@@ -249,7 +300,7 @@ export function Gear({
       </mesh>
       <Rod kind="metal" color="#454f57" position={[0, 0, .23]} rotation={[Math.PI / 2, 0, 0]}
         scale={[radius * .1, .65, radius * .1]} />
-      <Cube color={color} position={[radius * .76, 0, .284]} scale={[radius * .12, .045, .009]} />
+      <Cube color="#ffe5a2" position={[radius * .79, 0, .284]} scale={[radius * .13, .063, .014]} />
     </group>
   );
 }

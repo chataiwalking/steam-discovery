@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | 齿轮朋友 | [Science Buddies · Gear Up Your Candy](https://www.sciencebuddies.org/stem-activities/candy-gears) | 这里模拟两只相互啮合的外齿轮：转向相反，转速与齿数成反比。齿形经过简化，齿数与速度关系保持一致。 |
 | 点亮小灯泡 | [Science Buddies · Electricity Tutorial](https://www.sciencebuddies.org/science-fair-projects/references/electricity-magnetism-electromagnetism-tutorial) | 简单电路闭合后电流才能通过。这里是安全的低压电路示意。 |
-| 会思考的红绿灯 | 原创技术活动 · 会思考的红绿灯；未引用外部文字或素材，不虚构参考链接。 | 交通灯用约定的信号帮助大家有序通行。红灯停，绿灯确认安全后通行。 |
+| 会思考的红绿灯 | [《中华人民共和国道路交通安全法实施条例》第三十八、三十九条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_92d27a3736be4585af2357930349374c.html) | 路口有两组信号灯。模型中的小人看人行横道的红灯和绿灯，汽车看另一组灯。 |
 | 机器人走迷宫 | 原创技术活动 · 机器人走迷宫；未引用外部文字或素材，不虚构参考链接。 | 机器人按照指令的方向和步数移动，清楚的指令才能得到预期结果。 |
 | 阳光变电能 | [美国能源部 · Solar Photovoltaic Cell Basics](https://www.energy.gov/cmei/systems/solar-photovoltaic-cell-basics) | 太阳能板把一部分光能转成电能。光照方向和强度会影响发电。 |
 | 风的发电机 | [美国能源部 · How Do Wind Turbines Work?](https://www.energy.gov/cmei/systems/how-do-wind-turbines-work) | 风推动叶片转动，带动发电机。动画只展示能量转换的主要过程。 |
@@ -54,7 +54,7 @@
 | 水坝工程师 | [USGS · Flow Through Water-Control Structures](https://pubs.usgs.gov/publication/ofr03473) | 水位差会推动水流。水坝的闸门可以调节放水，真实工程远比模型复杂。 |
 | 起重机出动 | [TeachEngineering · Levers That Lift](https://www.teachengineering.org/lessons/cub_simp_machines_lesson03) | 起重机使用配重和支承保持平衡。吊臂伸得更远时，需要更仔细地考虑稳定性。 |
 | 拉索撑起一座桥 | [Science in School · Building Bridges](https://www.scienceinschool.org/article/2023/building-bridges-how-structures-stay-upright/) | 悬索桥的桥面通过吊索连接到主缆，再把荷载传到桥塔和锚碇。这里只做定性演示。 |
-| 弹力投石器 | [TeachEngineering · The Magician’s Catapult](https://www.teachengineering.org/activities/cub_simp_machines_lesson04_activity1) | 弹性装置储存的能量释放后能推动小球。这里是虚拟软球实验，轨迹是简化模型。 |
+| 小球蹦蹦床 | [PhET · 弹簧的弹力和势能](https://phet.colorado.edu/en/simulations/hookes-law) | 网面被压下时储存了弹性势能。用同一只球，在这个模型中，压得越深，第一次弹起越高。格数只表示相对距离。 |
 
 ### 艺术 Art：10 个主题
 
@@ -101,7 +101,7 @@
 | 影子变变变 | 选择圆柱；光源的高度：2 与 7，各运行一次 | 光源的高度 = 7；挡光物体 = 圆柱 |
 | 水的三种样子 | 选择加热；加热程度：0 与 6，各运行一次 | 加热程度 = 6；实验过程 = 加热 |
 | 点亮小灯泡 | 选择闭合；灯泡数量：1 与 2，各运行一次 | 灯泡数量 = 2；开关状态 = 闭合 |
-| 会思考的红绿灯 | 选择绿灯；行人等待时间：1 与 3，各运行一次 | 行人等待时间 = 3；交通信号 = 绿灯 |
+| 会思考的红绿灯 | 选择绿灯；行人等待时间：1 与 3，各运行一次 | 行人等待时间 = 3，行人信号 = 绿灯 |
 | 机器人走迷宫 | 选择向右；前进步数：1 与 4，各运行一次 | 前进步数 = 4；前进方向 = 向右 |
 | 阳光变电能 | 选择朝向太阳；太阳的高度：1 与 7，各运行一次 | 太阳的高度 = 7；面板方向 = 朝向太阳 |
 | 风的发电机 | 选择正常叶片；风速等级：1 与 6，各运行一次 | 风速等级 = 6；叶片状态 = 正常叶片 |
@@ -117,7 +117,7 @@
 | 水坝工程师 | 选择打开；上游水位：1 与 6，各运行一次 | 上游水位 = 6；闸门 = 打开 |
 | 起重机出动 | 选择有配重；吊臂伸出长度：1 与 5，各运行一次 | 吊臂伸出长度 = 5；配重 = 有配重 |
 | 拉索撑起一座桥 | 选择完整吊索；桥面跨度：2 与 7，各运行一次 | 桥面跨度 = 7；吊索 = 完整吊索 |
-| 弹力投石器 | 选择中间角度；拉开弹性臂的程度：1 与 6，各运行一次 | 拉开弹性臂的程度 = 6；发射角度 = 中间角度 |
+| 小球蹦蹦床 | 选择中等球，网面下压 1 格与 6 格，各松开一次 | 网面下压 6 格，中等球 |
 | 旋转的色轮 | 选择红绿蓝；色轮转速：0 与 7，各运行一次 | 色轮转速 = 7；色块组合 = 红绿蓝 |
 | 对称花园 | 选择对称排列；花瓣数量：2 与 8，各运行一次 | 花瓣数量 = 8；排列方式 = 对称排列 |
 | 马赛克画室 | 选择暖阳色；每行拼片数量：2 与 6，各运行一次 | 每行拼片数量 = 6；拼片颜色 = 暖阳色 |
@@ -194,3 +194,8 @@
 | 历史 | 丝路商旅 | [UNESCO · 丝绸之路的陆海交流网络](https://www.unesco.org/en/silk-roads/about-silk-roads) |
 | 历史 | 古代航海 | [Royal Museums Greenwich · 航海天体观测工具](https://www.rmg.co.uk/stories/space-astronomy/what-mariners-astrolabe) |
 | 历史 | 铁路的变迁 | [Science Museum Group · 机车与车辆藏品](https://collection.sciencemuseumgroup.org.uk/search/categories/locomotives-and-rolling-stock) |
+
+
+## 月球表面
+
+“月亮的脸”使用 [NASA’s Scientific Visualization Studio · CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) 的 [LROC 月面颜色图](https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg)。本地文件 `public/textures/lroc_color_2k.jpg` 为 2048 × 1024 的原始 JPEG。相位由三维球面的光照方向算出，台座上的月球为放大展示。2025 版素材的 SHA-256 为 `f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170`。

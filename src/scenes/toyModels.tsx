@@ -69,7 +69,7 @@ export function BridgeModel({ deck = true, pier = true, braces = true }: { deck?
           ))}
           {[-0.75, 0.75].map(z => (
             <group key={z}>
-              <Cube kind="wood" color="#947047" position={[0, 1.41, z]} scale={[4.85, 0.13, 0.13]} />
+              <Cube kind="paint" color="#cd832e" position={[0, 1.41, z]} scale={[4.85, 0.13, 0.13]} />
               {[-2.2, -1.1, 0, 1.1, 2.2].map(x => (
                 <group key={x}>
                   <Cube kind="wood" color="#a5865e" position={[x, 1.08, z]} scale={[0.13, 0.7, 0.13]} />
@@ -83,7 +83,7 @@ export function BridgeModel({ deck = true, pier = true, braces = true }: { deck?
       )}
       {pier && (
         <group>
-          {[-0.47, 0.47].map(z => <Cube key={z} kind="stone" color="#a1a39d" position={[0, 0.37, z]} scale={[0.28, 0.7, 0.3]} />)}
+          {[-0.47, 0.47].map(z => <Cube key={z} kind="stone" color="#8299ac" position={[0, 0.37, z]} scale={[0.28, 0.7, 0.3]} />)}
           <Cube kind="stone" color="#8d918b" position={[0, 0.04, 0]} scale={[0.82, 0.15, 1.5]} />
           <Cube kind="metal" color="#606b6e" position={[0, 0.69, 0]} scale={[0.45, 0.09, 1.35]} />
         </group>
@@ -92,7 +92,7 @@ export function BridgeModel({ deck = true, pier = true, braces = true }: { deck?
         <group key={z}>
           {[-1, 1].map(direction => (
             <group key={direction}>
-              <Cube kind="wood" color="#92714c" position={[direction * 1.1, 1.11, z]} rotation={[0, 0, direction * 0.24]} scale={[2.26, 0.115, 0.12]} />
+              <Cube kind="paint" color="#c55027" position={[direction * 1.1, 1.11, z]} rotation={[0, 0, direction * 0.24]} scale={[2.26, 0.115, 0.12]} />
               <Bolt position={[direction * 2.18, 1.37, z + (z < 0 ? -0.075 : 0.075)]} />
               <Bolt position={[0, 0.86, z + (z < 0 ? -0.075 : 0.075)]} />
             </group>
@@ -104,14 +104,14 @@ export function BridgeModel({ deck = true, pier = true, braces = true }: { deck?
 }
 
 /** Adjustable optical bench projector, pointing towards negative Z. */
-export function Lamp({ color, lit = true }: { color: string; lit?: boolean }) {
+export function Lamp({ color, lit = true, pitch = .32 }: { color: string; lit?: boolean; pitch?: number }) {
   return (
     <group>
       <Cube kind="metal" color="#26323a" position={[0, 0.09, 0]} scale={[0.63, 0.12, 0.59]} />
       <Rod kind="metal" color="#afb9bf" position={[0, 0.44, 0]} scale={[0.05, 0.66, 0.05]} />
       <Rod kind="metal" color="#33434c" position={[0, 0.44, 0]} scale={[0.1, 0.12, 0.1]} />
       <Rod kind="metal" color="#b5bec1" position={[0.13, 0.44, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.045, 0.15, 0.045]} />
-      <group position={[0, 0.93, 0]} rotation={[0.32, 0, 0]}>
+      <group position={[0, 0.93, 0]} rotation={[pitch, 0, 0]}>
         <Rod kind="metal" color="#374651" scale={[0.245, 0.53, 0.245]} rotation={[Math.PI / 2, 0, 0]} />
         {[-0.16, -0.07, 0.04, 0.15].map(z => (
           <mesh key={z} position={[0, 0, z]} rotation={[Math.PI / 2, 0, 0]}>
@@ -124,24 +124,31 @@ export function Lamp({ color, lit = true }: { color: string; lit?: boolean }) {
           <cylinderGeometry args={[0.213, 0.213, 0.021, 32]} />
           <meshPhysicalMaterial color={color} roughness={0.09} metalness={0.05} clearcoat={1} emissive={lit ? color : "#000000"} emissiveIntensity={lit ? 1.25 : 0} />
         </mesh>
+        <mesh position={[0,0,.22]} rotation-x={Math.PI/2}>
+          <cylinderGeometry args={[.259,.259,.065,36]}/>
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lit?.48:.04} />
+        </mesh>
+        <mesh position={[0,0,.271]}><torusGeometry args={[.182,.021,8,36]}/>
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lit?.97:.05} />
+        </mesh>
         <Cube kind="paint" color={color} position={[0, 0.25, 0.09]} scale={[0.12, 0.015, 0.11]} />
       </group>
     </group>
   );
 }
 
-export const shapeColors = { sphere: "#a5b1b4", cube: "#a27c52", cylinder: "#83a6a9" };
+export const shapeColors = { sphere: "#128aaf", cube: "#e98943", cylinder: "#49a475" };
 export function ShapeToy({ kind, size = 0.48 }: { kind: ShapeKind; size?: number }) {
-  if (kind === "sphere") return <Ball kind="metal" color={shapeColors[kind]} roughness={0.2} scale={size} />;
+  if (kind === "sphere") return <Ball kind="paint" color={shapeColors[kind]} roughness={.28} scale={size} />;
   if (kind === "cube") return (
     <RoundedBox args={[size * 1.7, size * 1.7, size * 1.7]} radius={size * 0.035} smoothness={2} castShadow receiveShadow>
-      <PhysicalMaterial kind="wood" color={shapeColors[kind]} />
+      <PhysicalMaterial kind="paint" color={shapeColors[kind]} />
     </RoundedBox>
   );
   return (
     <group>
-      <Rod kind="glass" color={shapeColors[kind]} scale={[size * 0.8, size * 1.9, size * 0.8]} />
-      {[-0.94, 0.94].map(y => <Rod key={y} kind="glass" color="#b6d3d5" position={[0, y * size, 0]} scale={[size * 0.81, size * 0.025, size * 0.81]} />)}
+      <Rod kind="paint" color={shapeColors[kind]} scale={[size * 0.8, size * 1.9, size * 0.8]} />
+      {[-0.94, 0.94].map(y => <Rod key={y} kind="paint" color="#9cd98e" position={[0, y * size, 0]} scale={[size * 0.81, size * 0.025, size * 0.81]} />)}
     </group>
   );
 }

@@ -26,10 +26,14 @@ export function GeoTerrain({observation=false,height,width=5.3,depth=4.1,flat=fa
     const top=new PlaneGeometry(width,front-back,64,48);top.rotateX(-Math.PI/2);top.translate(0,0,(front+back)/2);
     const vertices:number[]=[],colors:number[]=[],indices=Array.from(top.index!.array),points=top.attributes.position;
     let peak=.2;for(let i=0;i<points.count;i++)peak=Math.max(peak,height(points.getX(i),points.getZ(i)));
-    const low=new Color('#adc2a6'),mid=new Color('#739a8d'),high=new Color('#d0ceba'),color=new Color();
+    const low=new Color('#7ab56e'),mid=new Color('#397651'),high=new Color('#e3cfa0'),color=new Color();
     for(let i=0;i<points.count;i++){
       const x=points.getX(i),z=points.getZ(i),h=flat?.12:height(x,z),t=clamp01((h-.12)/(peak-.12));
-      vertices.push(x,h,z);color.copy(low).lerp(mid,Math.min(1,t*1.8)).lerp(high,Math.max(0,(t-.56)/.44));colors.push(color.r,color.g,color.b);
+      vertices.push(x,h,z);color.copy(low).lerp(mid,Math.min(1,t*1.8)).lerp(high,Math.max(0,(t-.56)/.44));if (!flat) {
+        const ridge = .936+.048*Math.sin(x*21+z*19)+.035*Math.sin(x*52-z*13);
+        color.multiplyScalar(ridge);
+      }
+      colors.push(color.r,color.g,color.b);
     }
     const rockColors=['#66797b','#ad9578','#99866a'].map(value=>new Color(value));
     const wall=(a:Point,b:Point,steps:number)=>{
@@ -116,8 +120,8 @@ export function LavaSurface({motion,radius=.85}:{motion:RefObject<number>;radius
 export function GeoVolcanoSection({angle}:{angle:number}) {
   const geometry=useMemo(()=>{const shape=new Shape();shape.moveTo(0,.18);shape.lineTo(1.64,.18);shape.lineTo(.28,1.86);shape.lineTo(0,1.86);shape.closePath();return new ShapeGeometry(shape)},[]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
-  return <group rotation={[0,angle-Math.PI/2,0]}><mesh geometry={geometry}><meshStandardMaterial color="#ad9d80" roughness={.94} side={DoubleSide}/></mesh>
-    {[.43,.84,1.25,1.65].map(y=>{const radius=1.64-(y-.18)/1.68*1.36;return <Beam key={y} from={[0,y,.004]} to={[radius,y,.004]} color="#7d8274" width={.011}/>})}
+  return <group rotation={[0,angle-Math.PI/2,0]}><mesh geometry={geometry}><meshStandardMaterial color="#a16241" roughness={.94} side={DoubleSide}/></mesh>
+    {[.43,.84,1.25,1.65].map(y=>{const radius=1.64-(y-.18)/1.68*1.36;return <Beam key={y} from={[0,y,.004]} to={[radius,y,.004]} color="#63432b" width={.027}/>})}
   </group>;
 }
 
@@ -147,7 +151,14 @@ export function GeoFold({motion,strength}:{motion:RefObject<number>;strength:num
 }
 
 export function GroundSlab({position,color='#a59b7c',scale=[2.35,.42,2.5]}:{position:Point;color?:string;scale?:Point}) {
-  return <group position={position}><Cube kind="ground" color={color} position={[0,scale[1]*.275,0]} scale={[scale[0],scale[1]*.45,scale[2]]}/><Cube kind="stone" color="#a77f62" position={[0,-scale[1]*.09,0]} scale={[scale[0],scale[1]*.28,scale[2]]}/><Cube kind="stone" color="#cfb283" position={[0,-scale[1]*.365,0]} scale={[scale[0],scale[1]*.27,scale[2]]}/></group>;
+  return <group position={position}>
+    {[-1,1].map(direction=><group key={direction}>
+      {[0,1,2].map(i=><mesh key={i} position={[direction*(.43+i*.176),.252,-.596+i*.206]} scale={[.265,.131+.142*i,.311]}
+        rotation={[.029,i*.28,0]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[1,1]}/><meshStandardMaterial color={i===2?'#759463':'#4b764d'} roughness={.86}/>
+      </mesh>)}
+    </group>)}
+    <Cube kind="ground" color={color} position={[0,scale[1]*.275,0]} scale={[scale[0],scale[1]*.45,scale[2]]}/><Cube kind="stone" color="#a77f62" position={[0,-scale[1]*.09,0]} scale={[scale[0],scale[1]*.28,scale[2]]}/><Cube kind="stone" color="#cfb283" position={[0,-scale[1]*.365,0]} scale={[scale[0],scale[1]*.27,scale[2]]}/></group>;
 }
 
 export function Mountain({radius=1,height=1.4,color='#909d7f'}:{radius?:number;height?:number;color?:string}) {

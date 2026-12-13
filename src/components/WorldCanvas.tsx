@@ -1,3 +1,4 @@
+import { ObservationCamera, SnapshotReader, type CaptureQueue } from './ObservationCamera';
 import StudyObservation from '../scenes/StudyObservation';
 import { ObservationSurface } from "./ObservationSurface";
 import { previewURL } from "../content/preview";
@@ -9,10 +10,11 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type ReactNode,
   type ComponentType,
 } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace } from "three";
 import { Environment } from "@react-three/drei";
 import type { WorldCanvasProps } from "../types";
@@ -235,12 +237,26 @@ function ContextGuard({ onLost }: { onLost: () => void }) {
   return null;
 }
 
+// A missing studio map must leave the lesson lit by its local lights.
+class OptionalEnvironment extends Component<{children: ReactNode}, {failed: boolean}> {
+  state = {failed:false};
+  static getDerivedStateFromError() {return {failed:true};}
+  render() {return this.state.failed ? null : this.props.children;}
+}
+
 function SceneReady({onReady}:{onReady:()=>void}) {
-  useEffect(()=>{onReady()},[onReady]);
+  const reported=useRef(false);
+  const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{invalidate();},[invalidate]);
+  // ScenePostProcessing draws at priority 1. Report only a composed frame,
+  // including its environment, even when opening an already paused lesson.
+  useFrame(()=>{
+    if(!reported.current){reported.current=true;onReady();}
+  }, 2);
   return null;
 }
 
-export default function WorldCanvas(props: WorldCanvasProps) {
+export default function WorldCanvas(props:WorldCanvasProps & {onCompare?:(open:boolean)=>void}) {
   const island = props.lesson === "island";
   const [view, setView] = useState<SceneView>("perspective");
   const [zoom, setZoom] = useState(1);
@@ -260,7 +276,14 @@ export default function WorldCanvas(props: WorldCanvasProps) {
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
-  const sceneProps = { ...props, paused: props.paused || hidden };
+  const [comparing,setComparing] = useState(false);
+  function compare(open:boolean) {
+    setComparing(open);
+    props.onCompare?.(open);
+  }
+  const queue:CaptureQueue=useRef(null);
+  const [requestId,setRequestId] = useState(0);
+  const sceneProps = { ...props, paused: props.paused || hidden || comparing };
   const [available, setAvailable] = useState(() => {
     try {
       const canvas = document.createElement("canvas");
@@ -274,7 +297,7 @@ export default function WorldCanvas(props: WorldCanvasProps) {
   });
   const Scene = scenes[props.lesson] ?? categoryScenes[getExperiment(props.lesson)?.subject??"S"];
   useEffect(() => {
-    if (!available) props.onUnavailable?.();
+    if (!available) {setComparing(false); props.onUnavailable?.();}
   }, [available, props.onUnavailable]);
   return (
     <SceneAnnotationsProvider showLabels={showLabels} key={props.lesson}>
@@ -316,25 +339,24 @@ export default function WorldCanvas(props: WorldCanvasProps) {
               <SceneCamera lesson={props.lesson} view={view} zoom={zoom} resetToken={resetToken} />
               <ContextGuard onLost={() => setAvailable(false)} />
               <ScenePostProcessing paused={sceneProps.paused} />
+              {!island && <SnapshotReader queue={queue} requestId={requestId} />}
               <color attach="background" args={[dark ? "#101e27" : "#e2f8ff"]} />
-              <Suspense fallback={null}>
-                <Environment files={`${import.meta.env.BASE_URL}textures/studio-small-09.hdr`}
-                  environmentIntensity={props.lesson === "day-night" ? 0 : 0.65} />
-              </Suspense>
               {props.lesson !== "day-night" && (
                 <>
-                  <ambientLight intensity={0.15} />
-                  <hemisphereLight args={["#e7f0f4", "#6b6b64", 0.5]} />
+                  <ambientLight intensity={0.16} />
+                  <hemisphereLight args={["#e0f1ff", "#ffe5bd", 0.56]} />
+                  <directionalLight position={[4, 4, -7]} color="#d2e7ff" intensity={.78} />
                   <directionalLight
                     position={[-4, 9, 5]}
-                    intensity={2.4}
+                    intensity={2.12}
+                    color="#fff0de"
                     castShadow
                     shadow-mapSize={[1536, 1536]}
                     shadow-camera-left={-8}
                     shadow-camera-right={8}
                     shadow-camera-top={8}
                     shadow-camera-bottom={-8}
-                    shadow-normalBias={0.025}
+                    shadow-normalBias={0.012}
                     shadow-bias={-0.0001}
                     shadow-radius={3}
                   />
@@ -344,14 +366,22 @@ export default function WorldCanvas(props: WorldCanvasProps) {
                 <ObservationSurface island={island} dark={dark} />
               )}
               <Suspense fallback={null}>
+                {props.lesson !== "day-night" && (
+                  <OptionalEnvironment>
+                    <Environment files={`${import.meta.env.BASE_URL}textures/studio-small-09.hdr`} environmentIntensity={0.65} />
+                  </OptionalEnvironment>
+                )}
                 {island ? <Scene {...sceneProps}/> : <StudyObservation props={sceneProps}><Scene {...sceneProps}/></StudyObservation>}
-                <SceneReady onReady={sceneReady}/>
+                <SceneReady key={props.lesson} onReady={sceneReady}/>
               </Suspense>
             </SceneHtmlPortalContext.Provider>
           </Canvas>
         </CanvasBoundary>
       )}
       </>}
+      {!island && available && readyLesson === props.lesson &&
+        <ObservationCamera inactive={props.demo} id={props.lesson} state={props.state} queue={queue}
+          request={()=>setRequestId(n=>n+1)} onDialog={compare}/>}
       </div>
       {!island && available && <>
         <p className="scene-gesture-hint">{view === "orbit" ? "拖动模型转动视角 · 用上方 ＋ / − 调整大小" : "点选模型探索 · 换个视角，看看藏起来的细节"}</p>
